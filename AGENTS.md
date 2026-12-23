@@ -1,42 +1,23 @@
 # Historical Bar — Frontend agent guide
 
-Historical Bar is an interactive western-style bar where visitors create historical characters and converse with them. This repository implements the **Next.js frontend only**. The current milestone is **0: bootstrap and context handoff**; its three pages are navigable placeholders. Do not implement later milestones unless requested.
+Historical Bar is a game-like conversational app set in a quiet, classic, warmly lit bar. This repository contains the existing **Next.js frontend**, including main menu, local character persistence, deterministic photo-puppet editor and provisional mock conversation.
+
+## Active goal — 2026-12-23 (A1.5)
+**Redesign only the main menu, saved-character selector and create/edit character screen with its embedded facial editor.** Existing functionality must be preserved. The new non-western art direction and UX are recorded in [frontend visual redesign](docs/development/frontend-visual-redesign.md). Read that document FIRST, then [main menu](docs/features/main-menu.md), [character creation](docs/features/character-creation.md), and [frontend guidelines](docs/development/frontend-guidelines.md). Inspect the real source before refactoring. The previous western menu, aged typography, wooden planks and cursor have been superseded for these screens.
+
+**Do not redesign or implement the conversation room, body/arms/drink sprites, new animations, backend, LLM/RAG or new persistence in this task.** Preserve the current route and its functional contract; existing chat is a provisional mock, not final product. Old bar-scene references, implementation milestones and October screenshots describe the prior phase, not the active work. Read chat-specific specs only when that work is explicitly requested.
 
 ## Stack and structure
+- Next.js App Router, React, strict TypeScript, Tailwind CSS, ESLint and npm. Use src/ and @/*; keep route files thin.
+- Existing features: src/features/characters/, src/features/puppet/, src/features/chat/. Shared primitives in src/components/ui/ when useful. Prefer server components except actual browser interaction.
+- Preserve local IndexedDB Blob + PuppetRigV1, validRig/rigErrors, expressions, editor history and renderer. UI refactor must not change saved data format, CPU image algorithms or identity. Keep the editor as a modal inside character creation.
+- Keep reference images in docs/references/; production assets in public/assets/. Use original, properly licensed high-quality assets. Do not copy game assets or exact proprietary UI. Scope new CSS to menu/creator including modal; styles shared with chat require regression checks.
+- Sources are metadata-only, not processed or uploaded. No API routes, credentials, accounts, remote uploads, NestJS, Prisma, embeddings or RAG.
 
-- Next.js App Router, React, strict TypeScript, Tailwind CSS, ESLint and npm.
-- Use `src/` and the `@/*` alias. Routes belong in `src/app/`; keep route files thin.
-- Feature UI belongs in `src/features/characters/` and `src/features/chat/`. Add `features/puppet/` when the editor is implemented.
-- Shared visual primitives belong in `src/components/ui/`. Add `lib/`, `types/` or other layers only for an immediate need.
-- Prefer Server Components; introduce client boundaries for actual browser interaction.
+## Context and working method
+The application-local docs are the actionable source for this refactor. [Context provenance](docs/development/context-import.md) explains the previous static import and current mirrored specification; no second checkout or access to a private repository is required. [Product vision](docs/project/vision.md) is background; not authorization for future work. [Implementation plan](docs/development/frontend-implementation-plan.md) records historical milestones and the current task.
 
-## Approved context
-
-Read the [vision](docs/project/vision.md), then the specification relevant to the task:
-
-- [Main menu](docs/features/main-menu.md)
-- [Character creation](docs/features/character-creation.md)
-- [Conversation room](docs/features/conversation-room.md)
-- [Frontend guidelines](docs/development/frontend-guidelines.md)
-- [Implementation milestones](docs/development/frontend-implementation-plan.md)
-- [Visual reference guide](docs/references/bar-scene/README.md)
-
-These files were imported from the planning repository; see [context provenance](docs/development/context-import.md). The vision discusses future products, not authorization to implement them.
-
-## Product boundaries
-
-- **`example-02-rustic-bar` is the primary visual reference.** Example 01 is secondary for poses/actions. Use the warm, quiet, rustic western atmosphere of example 02 when detailed design starts.
-- The puppet editor is **a modal within character creation**, never a separate page or route.
-- Keep reference images in `docs/references/`. Production assets, when needed, belong in `public/assets/`. Reference images are inspiration, not prepared animation sprites or production layers.
-- Backend, NestJS, database/authentication, LLM integration and RAG implementation are excluded. Do not add API route handlers, credentials or environment variables for those systems.
-- Local character persistence, portrait alignment, mock chat, animation and browser voice belong to later frontend milestones. Keep face, body/outfit and background conceptually separate when modeling them.
-- Never report source uploads, ingestion or embeddings as completed when they are not implemented.
-
-## Working and verification
-
-Keep changes small, testable and runnable. Avoid speculative layers and unnecessary dependencies. Preserve existing work and implement one requested milestone at a time.
-
-Run `npm run lint`, `npm run typecheck` and `npm run build`; start `npm run dev` and check affected navigation in a browser. Report what changed, verification results and remaining limitations. Add focused tests when behavior warrants them. Never publish or push without user authorization.
+Work in small verifiable steps. Check the baseline, implement menu then creator/modal, inspect final desktop and mobile screenshots and check existing feature regressions. Run npm test, npm run lint, npm run typecheck, npm run build and relevant browser smoke checks. Report actual checks and limitations. Do not publish/push without user authorization.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

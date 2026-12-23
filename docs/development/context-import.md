@@ -1,5 +1,11 @@
 # Imported planning context
 
+## Current context handoff — 2026-12-23
+
+The October import below was a **static snapshot**, not a linked repository or automatic sync. The current A1.5 UI/UX task is documented directly in this repository in [frontend-visual-redesign.md](frontend-visual-redesign.md), with updated main-menu/character-creation specs, guidelines and root AGENTS.md. The same redesign document and feature specs are maintained in the planning repository. Agents working here should read these local files and do not need access to the planning repo. Future updates to product decisions must explicitly update the relevant local context; there is no automatic cross-repo sync.
+
+## Historical import — 2026-10-15
+
 Source: [GaloDoublier/RAG-proyect-context](https://github.com/GaloDoublier/RAG-proyect-context)
 
 - Imported on 2026-10-15 through the authenticated GitHub connection.
@@ -24,4 +30,4 @@ docs/references/bar-scene/example-01-cinematic-bar/ (6 PNG files)
 docs/references/bar-scene/example-02-rustic-bar/ (6 JPEG files)
 ```
 
-The imported plan describes the full A1 prototype. Only milestone 0 is implemented here, together with the three minimal navigable pages explicitly requested for bootstrap. The next step is milestone 1, not character persistence or conversation integration.
+At the time of the original import, the imported plan described the full A1 prototype. At that time only milestone 0 was implemented here, together with the three minimal navigable pages explicitly requested for bootstrap. The next step at that time was milestone 1. This is no longer the active task.

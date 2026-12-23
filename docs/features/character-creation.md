@@ -1,71 +1,26 @@
-# Creación de personaje — Historical Bar (Frontend MVP)
+# Creación de personaje — Historical Bar
 
-**Estado:** especificación funcional acordada; algoritmo exacto de puppet pendiente de prueba.
+**Estado (2026-12-23):** formulario, persistencia local y editor manual de rostro ya implementados en historical-bar. Rediseño A1.5 pendiente. Leer primero la [especificación de rediseño](../development/frontend-visual-redesign.md), que define la UX, jerarquía, recorrido guiado, responsive y criterios de aceptación. No rehacer la funcionalidad ni ejecutar el plan de prototipo anterior.
 
-## Objetivo
-Permitir crear un personaje histórico mediante **nombre, fotografía del rostro y fuentes bibliográficas**. Evitar formularios extensos y configuraciones innecesarias. Una vez creado, puede seleccionarse desde el menú inicial o entrar directamente a la sala de conversación.
+## Objetivo y flujo
+Crear o editar un personaje histórico mediante nombre, foto frontal preparada con puppet y fuentes bibliográficas opcionales. Formulario simple con preview del retrato, no del cuerpo. Mantener /characters/new y ?edit=...; nombre y foto requeridos, rig válido confirmado requerido para guardar. Al cargar foto válida abrir el modal integrado; confirmar regresa al formulario con preview. Fuentes opcionales, guardar y abrir /chat/[characterId] usando el flujo actual. La edición conserva el ID. Mostrar estados, validaciones y errores donde ayudan.
 
-## Flujo
-1. Desde inicio: **Nuevo personaje**.
-2. Escribir **nombre** (etiqueta/identidad visible).
-3. **Cargar imagen del rostro**; se abre un editor de alineación tipo modal.
-4. Dentro de **ese mismo modal**, alinear rostro, ajustar guías y probar preview del puppet; confirmar y regresar al formulario de creación.
-5. **Adjuntar fuentes** (archivos visibles en una lista).
-6. **Iniciar conversación** cuando los datos mínimos de frontend estén preparados; navegar a `/chat/[characterId]`.
+No añadir campos de personalidad, prompts, voz, cuerpo, fondo, cuenta, selección de vestuario, nueva ruta o procesamiento de documentos. La sala de conversación y el pipeline de sprites se abordarán después.
 
-No introducir campos de personalidad/prompts en el MVP inicial; pueden reconsiderarse en otra iteración. Tampoco exigir elección de fondo o traje.
+## Editor modal de rostro (ya existe)
+- Modal integrado, no otra ruta. Organizar en preparar foto, mandíbula, ojos/cejas y prueba/confirmación. Una región activa y orientación contextual, controles avanzados plegables, preview clara; permitir volver sin perder el borrador.
+- Conservar zoom/pan, insertar/seleccionar/arrastrar/eliminar puntos, pivote, coordenadas normalizadas, restauración de región/total, undo/redo, validación, atajos, controles manuales de apertura/recorrido/rotación/puntos de labio, preview de expresiones y parpadeo.
+- Mandíbula: primeros puntos comisura izquierda, centro bajo labio superior y comisura derecha, continuar contorno alrededor de mentón con al menos 2 puntos extra; si se modifica número de puntos de labio, ajustar el contador. Cuatro regiones separadas (ojos/cejas). Usar la validación existente de PuppetRigV1, no inventar un algoritmo de detección.
+- Vista previa mediante el mismo renderer Canvas 2D del chat: mandíbula, parpadeo y expresiones faciales existentes. Determinístico, sin reconocimiento facial ni IA; posibles costuras según foto y contornos. No confundir zoom de trabajo con recorte destructivo.
+- Confirmación explícita con rig válido; cancelar descarta borrador, no pierde nombre, fuentes o rig previo. Errores de región orientan al usuario. Mantener controles accesibles, no sacrificar precisión al simplificar.
+- JPEG/PNG/WebP ≤20 MB, al menos 64 px por lado, máximo 32 MP; validar decodificación y nombre ≤80 caracteres según código existente. Mostrar solución para imagen corrupta y error de almacenamiento.
 
-## Editor del rostro / puppet (modal integrado)
+## Fuentes y datos
+- Archivo: nombre/tamaño/tipo y quitar. **No procesado**: sólo metadatos locales, no subida, no extracción, no embeddings, ni uso real para responder. No bloquear por falta de fuentes. La eventual ingesta real y sus límites pertenecen a una fase futura.
+- Implementación existente: Character con id, name, image (Blob), rig (PuppetRigV1), backgroundId, outfitId, sources (metadata-only, status: not-processed), createdAt. Se guarda en IndexedDB. Preservar registros existentes; no guardar imágenes grandes en localStorage ni modificar el esquema.
+- Conservar separación conceptual de rostro, fondo y cuerpo sin implementar ahora packs de poses ni selectores.
 
-**No es una pantalla, ruta ni paso independiente de navegación.** Es una herramienta modal integrada dentro de la pantalla **Crear personaje** y ligada al campo **Imagen / Editor de personaje**. Su complejidad técnica interna no debe trasladarse a la navegación principal. Al guardar o cerrar, se vuelve al mismo formulario sin perder el nombre ni los archivos seleccionados.
-
-- Abrir modal inmediatamente después de subir la imagen; poder reabrirlo.
-- Imagen con zoom, desplazamiento y opcionalmente rotación si el prototipo lo justifica.
-- Plantilla facial superpuesta con guías para **ojos, cejas y boca**. El usuario debe poder alinear la imagen con la plantilla y ajustar las guías para distintas proporciones de rostro.
-- Procurar una plantilla lo más general posible; no afirmar compatibilidad perfecta con toda fotografía.
-- Incluir controles para restaurar y confirmar.
-- Persistir imagen preparada y parámetros de alineación (incluidas coordenadas normalizadas / anclajes) para render y puppet posterior.
-- Vista previa de boca en reposo / hablando antes de terminar.
-- Usar transformaciones y Canvas / tecnología web cuando sea útil; el recorte exacto y la integración del rostro con distintas poses se validarán mediante prototipo.
-- No usar IA de reconocimiento facial ni generación de imágenes para la primera versión.
-
-## Fuentes
-- Permitir elegir archivos y mostrar nombre/tamaño y opción de remover.
-- **Fase frontend:** selección/adjuntos simulados sin embeddings ni subida a servidor. Mensaje transparente: «Los archivos se incorporarán al habilitar el procesamiento de fuentes»; no mostrar «procesado» falsamente.
-- La futura versión con RAG indicará estado real de ingestión (pendiente / procesando / listo / error), bloqueará «Iniciar conversación» durante un procesamiento obligatorio y habilitará el inicio al completarse. No simular procesamiento como éxito real.
-- Dado que el usuario quiere probar ya la conversación sin RAG, **las fuentes son opcionales en el MVP de frontend**; el backend futuro definirá formatos, cantidad máxima y límites de tamaño.
-- No prometer que los archivos quedarán disponibles permanentemente con solo LocalStorage; para esta fase guardar metadatos locales y comunicar la limitación.
-
-## Personalización futura — no construir
-- Elegir fondo predeterminado.
-- Elegir traje/cuerpo predeterminado.
-- Opcionalmente generar un traje/cuerpo a partir del personaje.
-- Reprocesar bibliografía con RAG y mostrar progreso real.
-- Mantener la separación conceptual de `face`, `body/outfit`, `background`.
-
-## Datos y persistencia para el prototipo
-```ts
-type Character = {
-  id: string; // identidad técnica estable (UUID)
-  name: string; // identificador legible
-  portrait: { imageRef: string; alignment: FaceAlignment };
-  backgroundId: string; // valor predeterminado en MVP
-  outfitId: string; // valor predeterminado en MVP
-  sources: Array<{ name: string; size: number; type: string; status: "not-processed" }>;
-  createdAt: string;
-};
-```
-Usar almacenamiento local apropiado para imágenes (por ejemplo IndexedDB) o una estrategia ligera de prototipo; no introducir backend ahora. `FaceAlignment` debe definir coordenadas y escalas reutilizables. Evitar guardar imágenes grandes como strings en localStorage.
-
-## Errores y accesibilidad
-- Validar nombre no vacío e imagen legible.
-- Manejar cancelación de carga, archivos corruptos e imágenes excesivas.
-- Modal con controles accesibles por teclado, cierre/cancelación, confirmación explícita.
-- Responsive: editor utilizable en escritorio y móviles.
-
-## Criterios de aceptación
-- Crear personaje con nombre y foto, ajustar rostro en modal y confirmar.
-- Guardar el personaje localmente y volver a seleccionarlo desde el menú.
-- Agregar o quitar adjuntos como preparación visual sin afirmar procesamiento de RAG.
-- Abrir la sala con la cara elegida sobre el traje y fondo únicos del MVP.
-- No implementar LLM, NestJS, Prisma ni RAG.
+## Criterios
+- Crear, configurar, probar, cancelar, guardar, cargar y editar personaje funcionan como antes o mejor; foto y rig persisten tras recargar. CTA claro con requisitos, error y guardando.
+- Formulario, preview y modal ordenados, responsive y accesibles. Ningún control existente esencial desaparece. Probar cinco regiones y preview, fuentes y estados vacíos/error.
+- Leer y ejecutar la lista de aceptación A1.5; mantener contrato con la sala existente. Sin backend, LLM, RAG, ni cambios en sala de conversación.

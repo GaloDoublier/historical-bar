@@ -1,4 +1,6 @@
-# Main menu assets
+# Main menu assets — October 2026 implementation (historical)
+
+**2026-12-23:** This describes existing assets and provenance, NOT the target for the redesign. See [A1.5 visual redesign](frontend-visual-redesign.md). The western font, cursor, worn-ink mask and wooden-plank actions are superseded for menu/creator. Evaluate the background/loop against the new direction; preserve old provenance, document new assets and do not alter the room.
 
 The menu follows the warm light, worn timber and quiet first-person atmosphere of `example-02-rustic-bar`. Reference photographs remain in `docs/references/` and are not shipped as production assets. The scene intentionally has an empty chair, with no fixed character identity.
 
