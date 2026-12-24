@@ -14,6 +14,17 @@ for(const name of ["rig","expressions","face-renderer","renderer"]) {
   await fs.writeFile(`test-results/${name}.mjs`,ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}}).outputText);
 }
 const {preparePuppet}=await import(pathToFileURL(`${process.cwd()}/test-results/renderer.mjs`));
+const {newRig}=await import(pathToFileURL(`${process.cwd()}/test-results/rig.mjs`));
+{
+  const image=await loadImage("docs/references/bar-scene/example-02-rustic-bar/06_listening_front.jpeg");
+  const rig={...newRig(image.width,image.height),crop:{x:.5,y:.25,width:.25,height:.5}};
+  const prepared=preparePuppet(image,rig),actual=createCanvas(prepared.width,prepared.height);
+  prepared.draw(actual,0);
+  const expected=createCanvas(prepared.width,prepared.height);
+  expected.getContext("2d").drawImage(image,image.width*.5,image.height*.25,image.width*.25,image.height*.5,0,0,prepared.width,prepared.height);
+  assert.deepEqual(actual.getContext("2d").getImageData(0,0,actual.width,actual.height).data,expected.getContext("2d").getImageData(0,0,expected.width,expected.height).data);
+  console.log("face crop: neutral render matches the selected source pixels exactly");
+}
 const cases=[
   {name:"white-beard",file:"docs/references/puppet/REF-U01-retrato-linea-boca.png",points:[[.389,.394],[.465,.412],[.53,.395],[.613,.35],[.66,.53],[.64,.70],[.57,.81],[.48,.84],[.4,.75],[.385,.55]]},
   {name:"short-beard",file:"docs/references/puppet/REF-U03-zona-mandibula-seleccionada.png",points:[[.166,.352],[.25,.358],[.32,.331],[.40,.36],[.54,.365],[.59,.341],[.78,.326],[.81,.63],[.72,.83],[.57,.90],[.35,.86],[.19,.72]]},

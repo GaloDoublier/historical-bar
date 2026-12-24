@@ -79,7 +79,6 @@ input[type=file]::file-selector-button { padding: 7px 12px; margin-right: 12px; 
 .editor-photo { position:relative; min-height:1px; }
 .editor-photo svg { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
 .editor-photo .puppet-portrait { width:100%; height:100%; }
-.point-controls { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
 .preview-panel { padding:18px; border:1px solid #68513b; background:#2d2118; align-self:start; }
 .preview-panel .puppet-portrait { max-height:310px; object-fit:contain; background:#100d0a; }
 .editor-footer { display:flex; justify-content:space-between; align-items:center; gap:20px; padding-top:24px; margin-top:20px; border-top:1px solid #68513b; }

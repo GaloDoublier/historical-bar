@@ -1,4 +1,4 @@
-import { clamp, validPolygon, type PuppetRigV1 } from "./rig";
+import { faceOutline, clamp, validPolygon, type PuppetRigV1 } from "./rig";
 import { prepareFace, neutralFace, type FaceFrame } from "./face-renderer";
 
 function surface(width: number, height: number) {
@@ -6,13 +6,23 @@ function surface(width: number, height: number) {
   return canvas;
 }
 
+export type PhotoFrame = { width:number; height:number; left:number; top:number };
+
 /** Prepared once per image/rig. All reconstruction samples the original photograph. */
-export function preparePuppet(image: HTMLImageElement, rig: PuppetRigV1) {
-  const scale = Math.min(1, 1400 / Math.max(image.naturalWidth, image.naturalHeight));
-  const w = Math.round(image.naturalWidth * scale), h = Math.round(image.naturalHeight * scale);
+export function preparePuppet(image: HTMLImageElement, rig: PuppetRigV1, cutout=false, frame?:PhotoFrame) {
+  const crop = rig.crop ?? { x: 0, y: 0, width: 1, height: 1 };
+  const sourceWidth = image.naturalWidth * crop.width, sourceHeight = image.naturalHeight * crop.height;
+  const scale = Math.min(1, 1400 / Math.max(sourceWidth, sourceHeight));
+  const w = Math.max(1, Math.round(sourceWidth * scale)), h = Math.max(1, Math.round(sourceHeight * scale));
   const original = surface(w,h), base = surface(w,h), jaw = surface(w,h);
   const originalCtx = original.getContext("2d")!;
-  originalCtx.drawImage(image,0,0,w,h);
+  // Undo the angle of the fitted template so the selected face sits upright.
+  originalCtx.save();
+  originalCtx.translate(w/2,h/2);
+  originalCtx.scale(w/sourceWidth,h/sourceHeight);
+  originalCtx.rotate(-(crop.angle??0)*Math.PI/180);
+  originalCtx.drawImage(image,-(crop.x+crop.width/2)*image.naturalWidth,-(crop.y+crop.height/2)*image.naturalHeight);
+  originalCtx.restore();
   const drawFace=prepareFace(original,rig);
   const ctx = base.getContext("2d")!, jctx = jaw.getContext("2d")!;
   ctx.drawImage(original,0,0);
@@ -58,12 +68,19 @@ export function preparePuppet(image: HTMLImageElement, rig: PuppetRigV1) {
     });
     if(hits.length)lip.push({x,y:Math.min(...hits)});
   }
-  return { width:w, height:h, draw(target: HTMLCanvasElement, amount:number, face:FaceFrame=neutralFace) {
-    if(target.width!==w || target.height!==h) { target.width=w; target.height=h; }
+  // Reserve space for jaw travel and rotation below the fitted head.
+  const outputHeight=cutout?Math.ceil(h*1.25):h;
+  const outline=new Path2D();
+  if(cutout) outline.addPath(new Path2D(faceOutline),new DOMMatrix().scale(w/1000,h/1000));
+  return { width:w, height:outputHeight, draw(target: HTMLCanvasElement, amount:number, face:FaceFrame=neutralFace) {
+    if(target.width!==w || target.height!==outputHeight) { target.width=w; target.height=outputHeight; }
     const out=target.getContext("2d")!;
-    out.clearRect(0,0,w,h);
+    out.clearRect(0,0,w,outputHeight);
+    out.save();
+    if(cutout) out.clip(outline);
+    if(frame) out.setTransform(frame.width/100,0,0,frame.height/100,w*frame.left/100,h*frame.top/100);
     const open=clamp(amount);
-    if(open<=.001 || !validPolygon(polygon)) { out.drawImage(original,0,0); drawFace(out,face); return; }
+    if(open<=.001 || !validPolygon(polygon)) { out.drawImage(original,0,0); drawFace(out,face); out.restore(); return; }
     out.drawImage(base,0,0);
     const dy=open*rig.travel*h;
     // An organic, tapered oral shadow restricted to the top of the jaw mask.
@@ -77,9 +94,13 @@ export function preparePuppet(image: HTMLImageElement, rig: PuppetRigV1) {
       out.lineTo(p.x,p.y+dy*1.35*taper);
     }
     out.closePath();out.fill();out.restore();
-    out.save(); out.translate(rig.pivot.x*w,rig.pivot.y*h+dy);
+    drawFace(out,face);
+    out.restore();
+    // The moving cutout is independent of the stationary silhouette.
+    out.save();
+    if(frame) out.setTransform(frame.width/100,0,0,frame.height/100,w*frame.left/100,h*frame.top/100);
+    out.translate(rig.pivot.x*w,rig.pivot.y*h+dy);
     out.rotate(open*rig.rotation*Math.PI/180); out.translate(-rig.pivot.x*w,-rig.pivot.y*h);
     out.drawImage(jaw,0,0); out.restore();
-    drawFace(out,face);
   }};
 }

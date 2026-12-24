@@ -1,8 +1,9 @@
 export type Emotion = "neutral" | "surprise" | "anger";
 export const emotionLabels: Record<Emotion,string> = { neutral: "Neutro", surprise: "Sorpresa", anger: "Enojo" };
-/** Fixed cadence; quick close, short hold, slower opening. No random timers. */
-export function blinkAt(seconds: number) {
-  const phase = seconds % 4.6;
+/** Adjustable cadence; the close/hold/open movement always takes 0.38 seconds. */
+export function blinkAt(seconds: number, interval = 4.6) {
+  const cadence = Number.isFinite(interval) ? Math.max(1, interval) : 4.6;
+  const phase = seconds % cadence + 4.6 - cadence;
   if (phase < 4.22) return 0;
   if (phase < 4.32) return (phase-4.22)/.1;
   if (phase < 4.38) return 1;
