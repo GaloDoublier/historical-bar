@@ -1,15 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { preparePuppet } from "./renderer";
+import { preparePuppet, type PhotoFrame } from "./renderer";
 import { blinkAt, type Emotion } from "./expressions";
 import type { PuppetRigV1 } from "./rig";
 
-export function Portrait({ image, rig, opening=0, emotion="neutral", autoBlink=false }: { image: Blob; rig: PuppetRigV1; opening?: number; emotion?: Emotion; autoBlink?: boolean }) {
+export function Portrait({ image, rig, cutout=false, legacyFrame, opening=0, emotion="neutral", autoBlink=false, closed=false, speaking=false, blinkInterval=rig.blinkInterval }: { image: Blob; cutout?: boolean; legacyFrame?:PhotoFrame; rig: PuppetRigV1; opening?: number; emotion?: Emotion; autoBlink?: boolean; closed?: boolean; speaking?: boolean; blinkInterval?: number }) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const prepared=useRef<ReturnType<typeof preparePuppet> | null>(null);
-  const controls=useRef({opening,emotion,autoBlink});
+  const controls=useRef({opening,emotion,autoBlink,closed,speaking,blinkInterval});
   const [error,setError]=useState("");
-  useEffect(()=>{controls.current={opening,emotion,autoBlink};},[opening,emotion,autoBlink]);
+  useEffect(()=>{controls.current={opening,emotion,autoBlink,closed,speaking,blinkInterval};},[opening,emotion,autoBlink,closed,speaking,blinkInterval]);
   useEffect(() => {
     let active=true,raf=0,last=0,elapsed=0,surprise=0,anger=0;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -22,13 +22,15 @@ export function Portrait({ image, rig, opening=0, emotion="neutral", autoBlink=f
       surprise+=(Number(c.emotion==="surprise")-surprise)*alpha;
       anger+=(Number(c.emotion==="anger")-anger)*alpha;
       if(surprise<.001)surprise=0;if(anger<.001)anger=0;
-      const blink=c.autoBlink&&!reduced.matches?blinkAt(elapsed):0;
-      if(canvas.current)prepared.current?.draw(canvas.current,c.opening,{blink,surprise,anger});
+      const blink=c.closed?1:c.autoBlink&&!reduced.matches?blinkAt(elapsed,c.blinkInterval):0;
+      const syllable=Math.abs(Math.sin(elapsed*13))*(.6+.35*Math.sin(elapsed*5));
+      const mouth=c.speaking&&!reduced.matches?syllable:c.opening;
+      if(canvas.current)prepared.current?.draw(canvas.current,mouth,{blink,surprise,anger});
       raf=requestAnimationFrame(tick);
     }
-    img.onload=()=>{if(!active)return;prepared.current=preparePuppet(img,rig);raf=requestAnimationFrame(tick);};
+    img.onload=()=>{if(!active)return;prepared.current=preparePuppet(img,rig,cutout,legacyFrame);raf=requestAnimationFrame(tick);};
     img.onerror=()=>{if(active)setError("No se pudo mostrar el retrato.");};img.src=url;
     return ()=>{active=false;cancelAnimationFrame(raf);URL.revokeObjectURL(url);prepared.current=null;};
-  },[image,rig]);
+  },[image,rig,cutout,legacyFrame]);
   return <>{error&&<p role="alert">{error}</p>}<canvas ref={canvas} className="puppet-portrait" aria-label="Retrato fotográfico con mandíbula, párpados y cejas animados" /></>;
 }

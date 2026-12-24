@@ -1,0 +1,22 @@
+/* Shared by the title screen and character workshop only. */
+.saloon {
+  --base: #141311;
+  --surface: #211f1b;
+  --raised: #2c2923;
+  --ivory: #f3eee3;
+  --muted: #c1b9ac;
+  --line: #595046;
+  --brass: #d0b27e;
+  --display: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  min-height: 100svh;
+  color: var(--ivory);
+  background: var(--base);
+  font: 400 16px/1.5 system-ui, sans-serif;
+}
+.saloon, .saloon * { cursor: auto !important; }
+.saloon :is(button:not(:disabled), a, summary, select, input[type=range], input[type=checkbox], input[type=file]) { cursor: pointer !important; }
+.saloon :is(button, a, summary) * { cursor: inherit !important; }
+.saloon :disabled { cursor: not-allowed !important; }
+.saloon :focus-visible { outline: 2px solid #e9ca91; outline-offset: 4px; }
+.saloon dialog { color-scheme: dark; color: var(--ivory); font: inherit; }
+.saloon dialog::backdrop { background: #090807ca; }

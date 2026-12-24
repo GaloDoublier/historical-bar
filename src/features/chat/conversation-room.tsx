@@ -1,37 +1,229 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { getCharacter, type Character } from "@/features/characters/storage";
-import { Portrait } from "@/features/puppet/portrait";
-import { AudioPlayer, type AudioFrame } from "@/features/puppet/audio-player";
+import { Scene, type Pose } from "./scene";
+import "./room.css";
+import { spanishVoices } from "./voices";
 
-import { emotionLabels, type Emotion } from "@/features/puppet/expressions";
-type Message={role:"visitor"|"character";text:string};
 export function ConversationRoom({characterId}:{characterId:string}) {
-  const [character,setCharacter]=useState<Character|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
-  const [messages,setMessages]=useState<Message[]>([]),[input,setInput]=useState("");
-  const [thinking,setThinking]=useState(false),[frame,setFrame]=useState<AudioFrame>({rms:0,opening:0,playing:false});
-  const [emotion,setEmotion]=useState<Emotion>("neutral"),[autoBlink,setAutoBlink]=useState(true);
-  const timeout=useRef<ReturnType<typeof setTimeout>|null>(null),log=useRef<HTMLDivElement>(null);
+  const [character,setCharacter]=useState<Character|null>();
+  const [error,setError]=useState("");
   useEffect(()=>{
     let active=true;
-    getCharacter(characterId).then(saved=>{if(active){setCharacter(saved??null);if(saved)setMessages([{role:"character",text:`Soy ${saved.name}. Tomá asiento. ¿Sobre qué te gustaría conversar?`}]);}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});
-    return()=>{active=false;if(timeout.current)clearTimeout(timeout.current);};
+    getCharacter(characterId).then(saved=>{if(active)setCharacter(saved??null);})
+      .catch(e=>{if(active){setError(e.message);setCharacter(null);}});
+    return()=>{active=false;};
   },[characterId]);
-  useEffect(()=>{log.current?.scrollTo({top:log.current.scrollHeight,behavior:"smooth"});},[messages,thinking]);
-  const onFrame=useCallback((next:AudioFrame)=>setFrame(next),[]);
-  const state=frame.playing?"speaking":thinking?"thinking":"idle";
-  function send(e:React.FormEvent) {
-    e.preventDefault();if(!input.trim()||thinking)return;
-    const question=input.trim();setInput("");setMessages(old=>[...old,{role:"visitor",text:question}]);setThinking(true);
-    timeout.current=setTimeout(()=>{setMessages(old=>[...old,{role:"character",text:`${question.endsWith("?")?"Una buena pregunta para esta mesa.":"Te escucho."} Imaginemos juntos esa época. Esta es una respuesta de muestra: todavía no consulto fuentes ni un modelo de lenguaje.`}]);setThinking(false);},850);
+  if(character) return <Table key={character.id} character={character}/>;
+  return <main className="workshop-page">
+    <Link href="/">← Volver al menú</Link>
+    {character===undefined?<p role="status">Preparando tu mesa…</p>:<>
+      <h1>El bar te espera</h1>
+      <p>{error||"Creá y guardá un personaje en este navegador para verlo en la sala."}</p>
+      <Link className="action-link" href="/characters/new">Crear personaje</Link>
+    </>}
+  </main>;
+}
+
+const labels={idle:"Escuchando",thinking:"Pensando…",drinking:"Bebiendo",speaking:"Respondiendo"};
+const replies=[
+  "Esa pregunta me recuerda a una noche como esta. Afuera llovía y nadie en la mesa se animaba a hablar primero.",
+  "Con los años aprendí que dos personas pueden recordar el mismo día de maneras muy distintas. ¿Cómo lo habrías contado vos?",
+  "Dejame darte un consejo. Si querés entender una época, escuchá lo que se dice en las mesas de un bar.",
+];
+
+function TypedLine({text, complete, rate}:{text:string; complete:boolean; rate:number}) {
+  const [count,setCount]=useState(0);
+  const [delay]=useState(()=>42/rate);
+  useEffect(()=>{
+    if(complete)return;
+    const letters=Array.from(new Intl.Segmenter("es").segment(text));
+    let index=0;
+    const advance=()=>{
+      const {index:start,segment}=letters[index++];
+      setCount(start+segment.length);
+      if(index<letters.length){
+        timer=window.setTimeout(advance,delay*(/[.,!?…]/.test(segment)?4:1));
+      }
+    };
+    let timer=window.setTimeout(advance,delay);
+    return ()=>clearTimeout(timer);
+  },[text,complete,delay]);
+
+
+  const end=complete?text.length:count;
+  return <p aria-hidden="true">{text.slice(0,end)}<span className="motion-safe:hidden">{text.slice(end)}</span></p>;
+}
+
+function Table({character}:{character:Character}) {
+  const [messages,setMessages]=useState([`Soy ${character.name}. Tomá asiento. ¿Sobre qué te gustaría conversar?`]);
+  const [input,setInput]=useState("");
+  const [pose,setPose]=useState<Pose>("idle");
+  const [talking,setTalking]=useState(false);
+  const [voices,setVoices]=useState<SpeechSynthesisVoice[]>([]);
+  const [voice,setVoice]=useState("");
+  const selectedVoice=voices.find(v=>v.voiceURI===voice)??voices[0];
+  const [notice,setNotice]=useState("");
+  const [settings,configure]=useState({pitch:1,rate:1,volume:1,drink:16,blink:character.rig.blinkInterval??4.6,x:0,y:0,zoom:1});
+  const timer=useRef<number>(0);
+  const speech=useRef<SpeechSynthesisUtterance|null>(null);
+  const log=useRef<HTMLDivElement>(null);
+  const thread=useRef<HTMLDivElement>(null);
+  const follow=useRef(true);
+
+  useEffect(()=>{
+    const panel=log.current!;
+    const observer=new ResizeObserver(()=>{
+      if(follow.current)panel.scrollTop=panel.scrollHeight;
+    });
+    observer.observe(panel);
+    observer.observe(thread.current!);
+    return ()=>observer.disconnect();
+  },[]);
+  const busy=pose==="thinking"||pose==="speaking";
+  const started=messages.length>1;
+
+  useEffect(()=>{
+    const synth=window.speechSynthesis;
+    const refresh=()=>setVoices(spanishVoices(synth.getVoices()));
+    if(synth){refresh();synth.addEventListener("voiceschanged",refresh);}
+    return ()=>{
+      clearTimeout(timer.current);
+      synth?.removeEventListener("voiceschanged",refresh);
+      if(speech.current){speech.current=null;synth?.cancel();}
+    };
+  },[]);
+
+  useEffect(()=>{
+    if(!started||busy||!settings.drink)return;
+    const drinking=pose==="drinking";
+    const id=window.setTimeout(()=>setPose(drinking?"idle":"drinking"),drinking?2100:settings.drink*1000);
+    return ()=>clearTimeout(id);
+  },[started,busy,pose,settings.drink]);
+
+  function finish(failed=false){
+    clearTimeout(timer.current);
+    if(speech.current){speech.current=null;window.speechSynthesis.cancel();}
+    setTalking(false);
+    if(failed){
+      setNotice("No se pudo reproducir la voz. Probá con otra voz del navegador.");
+      timer.current=window.setTimeout(()=>setPose("idle"),2200);
+    }else setPose("idle");
   }
-  return <div className="workshop-page chat-page"><header className="workshop-nav"><Link href="/">Historical Bar</Link><div className="button-row"><Link className="text-link" href="/">Inicio</Link>{character&&<Link className="text-link" href={`/characters/new?edit=${character.id}`}>Editar personaje</Link>}</div></header>
-    {loading?<main><p role="status">Preparando tu mesa…</p></main>:!character?<main><p className="kicker">Una mesa reservada</p><h1>{characterId==="demo"?"El bar te espera":"No encontramos ese personaje"}</h1><p className="intro">{error||"Creá y guardá un personaje en este navegador para verlo en la sala."}</p><Link className="action-link" href="/characters/new">Crear personaje</Link></main>:<main>
-      <div className="room-title"><div><p className="kicker">Al otro lado de la mesa</p><h1>{character.name}</h1></div><span className={`state-badge ${state}`} role="status" data-testid="character-state">{state==="speaking"?"Hablando":state==="thinking"?"Pensando…":"Escuchando"}</span></div>
-      <div className="room-grid"><section className={`bar-scene ${state}`} aria-label="Retrato frente a la mesa de un bar rústico"><div className="bar-shelves" aria-hidden="true"/><div className="bar-lamp" aria-hidden="true"/><div className="scene-portrait"><Portrait image={character.image} rig={character.rig} opening={frame.opening} emotion={emotion} autoBlink={autoBlink}/></div><aside className="room-tools" aria-label="Pruebas del personaje"><p className="kicker">Pruebas · provisional</p><p className="help">Expresión de cejas</p><div className="button-row">{Object.entries(emotionLabels).map(([key,label])=><button key={key} className="quiet-button" aria-pressed={emotion===key} onClick={()=>setEmotion(key as Emotion)}>{label}</button>)}</div><label className="blink-toggle"><input type="checkbox" checked={autoBlink} onChange={e=>setAutoBlink(e.target.checked)}/> Parpadeo automático</label><details className="voice-tests"><summary>Pruebas de voz</summary><AudioPlayer onFrame={onFrame}/></details></aside><div className="bar-table" aria-hidden="true"><div className="bar-glass"/></div><span className="scene-caption">Una mesa, una historia.</span></section>
-        <section className="conversation-panel"><div className="conversation-heading"><h2>La conversación</h2><span>MOCK · LOCAL</span></div><div ref={log} className="message-log" role="log" aria-label="Mensajes de conversación" aria-live="polite">{messages.map((message,i)=><article key={i} className={`message ${message.role}`}><p className="kicker">{message.role==="visitor"?"Vos":character.name}</p><p>{message.text}</p></article>)}{thinking&&<p className="help">Está preparando una respuesta…</p>}</div><form onSubmit={send} className="message-form"><label htmlFor="message-input" className="sr-only">Tu mensaje</label><input id="message-input" value={input} maxLength={1000} onChange={e=>setInput(e.target.value)} placeholder="Abrí la conversación…"/><button className="action-link" disabled={thinking||!input.trim()}>Enviar</button></form><p className="help">Respuestas simuladas. El audio de prueba es independiente del texto.</p></section>
-      </div><p className="help room-note">Retrato y configuración guardados sólo en este navegador. Parpadeo geométrico y cejas fotográficas; expresiones provisionales.</p>
-    </main>}
-  </div>;
+
+  const respond=useEffectEvent((text:string)=>{
+    setMessages(old=>[...old,text]);
+    setPose("speaking");
+    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return finish(true);
+    const line=new SpeechSynthesisUtterance(text);
+    speech.current=line;
+    line.voice=selectedVoice??null;
+    line.lang=line.voice?.lang??"es-ES";
+    line.pitch=settings.pitch;
+    line.rate=settings.rate;
+    line.volume=settings.volume;
+    line.onstart=()=>{
+      if(speech.current!==line)return;
+      setTalking(true);
+      clearTimeout(timer.current);
+      timer.current=window.setTimeout(()=>finish(true),60000);
+    };
+    line.onend=()=>{if(speech.current===line)finish();};
+    line.onerror=()=>{if(speech.current===line)finish(true);};
+    timer.current=window.setTimeout(()=>finish(true),8000);
+    try{window.speechSynthesis.speak(line);}catch{finish(true);}
+  });
+
+  useEffect(()=>{
+    if(pose!=="thinking")return;
+    const reply=replies[((messages.length-2)/2)%replies.length];
+    const id=window.setTimeout(()=>respond(reply),1800);
+    return ()=>clearTimeout(id);
+  },[pose,messages.length]);
+
+  function send(e:React.FormEvent){
+    e.preventDefault();
+    if(!input.trim()||busy)return;
+
+    follow.current=true;
+    setMessages(old=>[...old,input.trim()]);
+    setInput("");
+    setNotice("");
+    setPose("thinking");
+
+  }
+
+  function range(key:keyof typeof settings,title:string,min:number,max:number,step:number,unit=""){
+    return <label>{title} <output>{settings[key]}{unit}</output>
+      <input type="range" min={min} max={max} step={step} value={settings[key]} onChange={e=>{
+        const value=e.target.valueAsNumber;
+        configure(old=>({...old,[key]:value}));
+        if(key==="drink"&&!value&&pose==="drinking")setPose("idle");
+      }}/>
+    </label>;
+  }
+
+  return <main className="tavern">
+    <Scene character={character} pose={pose} fit={settings} blink={settings.blink} talking={talking}/>
+    <nav>
+      <Link href="/">← Menú</Link>
+
+      <details>
+        <summary>Ajustes</summary>
+        <aside>
+          <h2>Voz de prueba</h2>
+          <select aria-label="Voz" disabled={!voices.length} value={selectedVoice?.voiceURI??""} onChange={e=>setVoice(e.target.value)}>
+            {!voices.length&&<option value="">Español · sin voces disponibles</option>}
+            {voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}
+          </select>
+          {range("pitch","Tono",0,2,.1)}
+          {range("rate","Velocidad",.5,2,.1)}
+          {range("volume","Volumen",0,1,.05)}
+          <small>Se aplica al próximo mensaje.</small>
+          <h2>Gestos</h2>
+          {range("drink","Pausa entre tragos",0,60,1," s")}
+          {range("blink","Parpadeo",0,12,.1," s")}
+          <small>En cero se desactiva el gesto.</small>
+          <h2>Encuadre temporal</h2>
+          {range("zoom","Zoom",.85,1.35,.01)}
+          {range("x","Horizontal",-15,15,1)}
+          {range("y","Vertical",-10,10,1)}
+          <Link href={`/characters/new?edit=${character.id}`}>Editar personaje →</Link>
+        </aside>
+      </details>
+    </nav>
+    <section className="dialogue" aria-labelledby="speaker">
+      <header>
+        <h1 id="speaker" title={character.name}>{character.name}</h1>
+        <span role="status" data-testid="character-state">{labels[pose]}</span>
+      </header>
+      <div className="chat-log" role="log" aria-label="Historial de conversación" tabIndex={0}
+        ref={log} onScroll={event=>{
+          const panel=event.currentTarget;
+          follow.current=panel.scrollHeight-panel.scrollTop-panel.clientHeight<16;
+        }}>
+        <div ref={thread} className="chat-thread">
+          {messages.map((text,i)=>{
+            const visitor=i%2===1;
+            return <article key={i} className={visitor?"visitor-line":"character-line"}>
+              <strong>{visitor?"Vos":character.name}</strong>
+              {visitor?<p>{text}</p>:<>
+                <span className="sr-only">{text}</span>
+                <TypedLine text={text} rate={settings.rate}
+                  complete={i<messages.length-1||(started&&pose!=="speaking")}/>
+              </>}
+            </article>;
+          })}
+        </div>
+      </div>
+      {notice&&<small role="alert">{notice}</small>}
+    </section>
+    <form onSubmit={send}>
+      <input id="message-input" aria-label="Tu mensaje" placeholder="Escribí un mensaje…" value={input}
+        maxLength={1000} onChange={e=>setInput(e.target.value)}/>
+      {pose==="speaking"?<button type="button" onClick={()=>finish()}>Detener</button>:
+      <button disabled={busy||!input.trim()}>Enviar →</button>}
+    </form>
+  </main>;
 }

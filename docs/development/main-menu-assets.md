@@ -1,5 +1,11 @@
 # Main menu assets
 
+## Actualización A1.5
+
+El menú conserva el video local del bartender. `public/assets/main-menu/bartender-still.webp` (1920 × 1080, 190 560 bytes) es un fotograma del mismo video, con la misma procedencia. Se usa como póster durante la carga, como fondo si falla la reproducción y como escena fija cuando se prefiere movimiento reducido. El menú y el creador usan las fuentes del sistema, cursor nativo y controles en latón según la [dirección visual A1.5](https://github.com/GaloDoublier/RAG-proyect-context/blob/main/docs/development/frontend-visual-redesign.md).
+
+## Diseño anterior
+
 The menu follows the warm light, worn timber and quiet first-person atmosphere of `example-02-rustic-bar`. Reference photographs remain in `docs/references/` and are not shipped as production assets. The scene intentionally has an empty chair, with no fixed character identity.
 
 The revised layout contains the title, subtitle, two action labels and a small version number at the bottom. It has no decorative frames, dividers, header or footer. The background is a dim nocturnal bar rendered at 52% opacity. Buttons are isolated physical planks with transparent, chipped silhouettes, rather than rectangles filled with a wood texture. `public/assets/main-menu/worn-ink.svg` supplies a restrained procedural alpha mask for aged title and button lettering; it leaves the underlying accessible text intact.

@@ -1,10 +1,21 @@
 "use client";
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { PortraitGuide } from "./portrait-guide";
 import { ToolIcon } from "./tool-icon";
 import { Portrait } from "./portrait";
 import { historyReducer } from "./editor-history";
 import { emotionLabels, type Emotion } from "./expressions";
-import { clamp, newRig, normalizeRig, regionLabels, rigErrors, type Point, type PuppetRigV1, type RegionName } from "./rig";
+import { clamp, normalizeRig, regionLabels, rigErrors, validPolygon, type Point, type PuppetRigV1, type RegionName } from "./rig";
+import { centeredFace, cropRig, fullPortrait, validCrop } from "./crop";
+import { FaceCrop } from "./face-crop";
+
+const steps = [
+  { region: "jaw", label: "Mandíbula", title: "Mandíbula", help: "Empezá en la comisura izquierda, pasá bajo el labio superior y llegá a la comisura derecha. Seguí por el mentón hasta rodearlo." },
+  { region: "rightEye", label: "Ojo derecho", title: "Ojo derecho", help: "Rodeá el ojo a la derecha de la imagen, sin incluir la ceja." },
+  { region: "leftEye", label: "Ojo izquierdo", title: "Ojo izquierdo", help: "Rodeá el ojo a la izquierda de la imagen, siguiendo los párpados." },
+  { region: "rightBrow", label: "Ceja derecha", title: "Ceja derecha", help: "Rodeá sólo la ceja a la derecha de la imagen." },
+  { region: "leftBrow", label: "Ceja izquierda", title: "Ceja izquierda", help: "Rodeá sólo la ceja a la izquierda de la imagen." },
+] as const;
 
 type Props = { image: Blob; initial: PuppetRigV1; onConfirm: (rig:PuppetRigV1)=>void; onCancel:()=>void };
 type Tool = "insert" | "hand" | "select";
@@ -12,9 +23,12 @@ export function PuppetEditor({image,initial,onConfirm,onCancel}:Props) {
   const dialog=useRef<HTMLDialogElement>(null), viewport=useRef<HTMLDivElement>(null);
   const [history,dispatch]=useReducer(historyReducer,{past:[],present:structuredClone(initial),future:[]});
   const rig=history.present;
-  const [region,setRegion]=useState<RegionName>("jaw");
+  const [step,setStep]=useState(0);
+  const region: RegionName = steps[Math.min(4, Math.max(0, step - 1))].region;
+  const [crop,setCrop]=useState(initial.crop??(initial.regions.jaw.length?fullPortrait:centeredFace(initial.portrait)));
+  const [viewportSize,setViewportSize]=useState({width:600,height:460});
+  const stepHeading=useRef<HTMLHeadingElement>(null);
   const [tool,setTool]=useState<Tool>("insert");
-  const [pivotMode,setPivotMode]=useState(false);
   const [selected,setSelected]=useState<number|null>(null);
   const [zoom,setZoom]=useState(1),[opening,setOpening]=useState(0);
   const [emotion,setEmotion]=useState<Emotion>("neutral");
@@ -22,7 +36,46 @@ export function PuppetEditor({image,initial,onConfirm,onCancel}:Props) {
   const [attempted,setAttempted]=useState(false),[panning,setPanning]=useState(false);
   const errorBox=useRef<HTMLDivElement>(null);
   const errors=rigErrors(rig);
-  function confirm() { setAttempted(true); if(errors.length) requestAnimationFrame(()=>{errorBox.current?.focus();errorBox.current?.scrollIntoView({block:"nearest"});}); else onConfirm(normalizeRig(rig)); }
+  const normalized=normalizeRig(rig);
+  const cropValid=validCrop(crop,rig.portrait);
+  const fitted=step===0&&cropValid?cropRig(rig,crop):null;
+  const excluded=fitted ? (Object.keys(rig.regions) as RegionName[])
+    .filter(key=>rig.regions[key].length&&!fitted.regions[key].length)
+    .map(key=>regionLabels[key]) : [];
+  const frame=rig.crop??fullPortrait;
+  const aspect=rig.portrait.width*frame.width/(rig.portrait.height*frame.height);
+  const photoWidth=Math.min(viewportSize.width,viewportSize.height*aspect)*zoom;
+  function complete(key:RegionName) { return validPolygon(normalized.regions[key])&&(key!=="jaw"||normalized.regions.jaw.length>=rig.lipPoints+2); }
+  const chapter = step < 2 ? step : step < 6 ? 2 : 3;
+  const regionError = errors.find(message => message.startsWith(regionLabels[region]));
+  const currentError = step === 0 || step === 6 ? errors[0] : regionError;
+  const toolHelp = tool === "insert" ? "Tocá la foto para agregar puntos al contorno."
+    : tool === "hand" ? "Arrastrá la foto para moverte con el zoom."
+    : "Elegí un punto y arrastralo para ajustar el contorno.";
+  const scrollArea = useRef<HTMLDivElement>(null);
+  function go(next:number) {
+    if(step===0&&next>0) {
+      if(!fitted)return;
+      const previous=rig.crop??fullPortrait;
+      if(!rig.crop || crop.angle!==previous.angle || Object.keys(crop).some(key=>crop[key as keyof typeof crop]!==previous[key as keyof typeof crop])) {
+        edit(fitted);
+        changeZoom(1);
+      }
+    }
+    if(next===0 && step!==0)setCrop(rig.crop??fullPortrait);
+    setStep(next); setSelected(null); endGesture();
+    requestAnimationFrame(()=>{stepHeading.current?.focus({preventScroll:true});scrollArea.current?.scrollTo({top:0});});
+  }
+  function next() {
+    go(step+1);
+  }
+  function confirm() {
+    if (!errors.length) { onConfirm(normalizeRig(rig)); return; }
+    setAttempted(true);
+    const firstInvalid = steps.findIndex(item => !complete(item.region));
+    go(firstInvalid >= 0 ? firstInvalid + 1 : 0);
+    requestAnimationFrame(() => errorBox.current?.focus());
+  }
   function endGesture() { drag.current=null;pan.current=null;setPanning(false); }
   const drag=useRef<{index:number;record:boolean}|null>(null);
   const pan=useRef<{x:number;y:number;left:number;top:number}|null>(null);
@@ -54,6 +107,13 @@ export function PuppetEditor({image,initial,onConfirm,onCancel}:Props) {
     v.addEventListener("wheel",wheel,{passive:false});
     return ()=>{v.removeEventListener("wheel",wheel);d.close();previous?.focus();};
   },[]);
+  useEffect(()=>{
+    const v=viewport.current!;
+    const observer=new ResizeObserver(()=>{
+      if(v.clientWidth && v.clientHeight) setViewportSize({width:v.clientWidth,height:v.clientHeight});
+    });
+    observer.observe(v);return()=>observer.disconnect();
+  },[]);
   function updatePoint(index:number,p:Point,record=true) {
     edit({...rig,regions:{...rig.regions,[region]:points.map((point,i)=>i===index?p:point)}},record);
   }
@@ -72,23 +132,46 @@ export function PuppetEditor({image,initial,onConfirm,onCancel}:Props) {
     else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redo();}
     else if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();remove();}
   }
-  return <dialog className="puppet-dialog" ref={dialog} onKeyDown={keyDown} onCancel={e=>{e.preventDefault();onCancel();}} aria-labelledby="editor-title">
-    <header className="editor-heading"><div><p className="kicker">Taller de retratos · edición manual</p><h2 id="editor-title">Dar voz a una fotografía</h2></div><button className="quiet-button" onClick={onCancel} aria-label="Cerrar editor">Cerrar ×</button></header>
-    <p className="help">Mandíbula: empezá por comisura izquierda, centro y comisura derecha, y seguí alrededor del mentón. Delimitá ojos y cejas con contornos ajustados para animarlos.</p>
-    <div className="editor-grid"><section>
+  return <dialog className="puppet-dialog western-editor" ref={dialog} onKeyDown={keyDown} onCancel={e=>{e.preventDefault();onCancel();}} aria-labelledby="editor-title">
+    <header className="editor-heading"><h2 id="editor-title">Configurar rostro</h2><button type="button" className="quiet-button" onClick={onCancel} aria-label="Cerrar editor">Cerrar ×</button></header>
+    <div className="editor-body" ref={scrollArea}>
+      <nav className="editor-stepper" aria-label="Etapas del retrato"><ol>
+        {["Encuadre", "Mandíbula", "Ojos y cejas", "Probar"].map((label, index) => (
+          <li key={label}><button aria-current={chapter === index ? "step" : undefined}
+            onClick={() => go([0, 1, 2, 6][index])}><span>{index + 1}</span>{label}</button></li>
+        ))}
+      </ol></nav>
+      {attempted && currentError && <div ref={errorBox} role="alert" tabIndex={-1} className="error-message">
+        {currentError}</div>}
+      <section className="guide-workspace" hidden={step === 6}>
+        {chapter === 2 && <div className="region-picker" aria-label="Región de la imagen">
+          {steps.slice(1).map((item, index) => <button key={item.region} aria-pressed={step === index + 2}
+            onClick={() => go(index + 2)}>{complete(item.region) ? "✓ " : ""}{item.label}</button>)}
+        </div>}
+        <div className="step-intro">
+          <div><h3 ref={step < 6 ? stepHeading : undefined} tabIndex={-1}>{step === 0 ? "Encuadrá la cara" : steps[Math.min(step - 1, 4)].title}</h3>
+          <p className="help">{step === 0 ? "Alineá los ojos con la guía y dejá el mentón dentro de la plantilla." : steps[Math.min(step - 1, 4)].help}</p>
+          {step === 1 && rig.lipPoints !== 3 && <p className="help">Marcá {rig.lipPoints} puntos entre las comisuras antes de seguir por el mentón.</p>}</div>
+          {step > 0 && <PortraitGuide region={region} />}
+        </div>
+        {step === 0 && <><FaceCrop image={image} portrait={rig.portrait} value={crop} onChange={setCrop}/>
+          {excluded.length>0 && <p className="error-message" role="status">Si usás este encuadre, tendrás que volver a marcar {excluded.join(", ")}. Ajustá el giro o el tamaño para conservar las guías.</p>}
+          {!cropValid && <p className="error-message" role="status">Seleccioná al menos 64 píxeles por lado.</p>}</>}
+      <div hidden={step === 0}>
       <div className="button-row editor-tools" role="toolbar" aria-label="Herramientas de guías">
-        {([['insert','Insertar puntos'],['hand','Mano'],['select','Seleccionar puntos']] as const).map(([value,label])=><button key={value} className="quiet-button icon-button" aria-label={label} title={label} aria-pressed={tool===value} onClick={()=>{setTool(value);setPivotMode(false);}}><ToolIcon name={value}/></button>)}
+        {([['insert','Insertar puntos'],['hand','Mano'],['select','Seleccionar puntos']] as const).map(([value,label])=><button key={value} className="quiet-button icon-button" aria-label={label} title={label} aria-pressed={tool===value} onClick={()=>setTool(value)}><ToolIcon name={value}/></button>)}
+        <button type="button" className="quiet-button icon-button" disabled={selected===null} onClick={remove} aria-label="Eliminar punto" title="Eliminar punto · Supr"><ToolIcon name="delete"/></button>
         <button className="quiet-button icon-button" disabled={!history.past.length} onClick={undo} aria-label="Deshacer" title="Deshacer · Ctrl+Z"><ToolIcon name="undo"/></button><button className="quiet-button icon-button" disabled={!history.future.length} onClick={redo} aria-label="Rehacer" title="Rehacer · Ctrl+Y"><ToolIcon name="redo"/></button>
       </div>
+      <p className="help">{toolHelp}</p>
       <div className={`editor-viewport tool-${tool}${panning?" is-panning":""}`} ref={viewport}>
-        <div className="editor-photo" style={{width:`${zoom*100}%`,aspectRatio:`${rig.portrait.width}/${rig.portrait.height}`}}>
-          <Portrait image={image} rig={rig}/>
+        <div className="editor-photo" style={{width:`${photoWidth}px`,aspectRatio:`${aspect}`}}>
+          {step > 0 && step < 6 && <Portrait image={image} rig={rig}/>}
           <svg tabIndex={0} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="Área de edición de guías" onPointerDown={e=>{
             if(e.button!==0&&e.button!==1)return;
             e.preventDefault();e.currentTarget.focus();e.currentTarget.setPointerCapture(e.pointerId);
             if(e.button===1||tool==="hand") {setPanning(true);const v=viewport.current!;pan.current={x:e.clientX,y:e.clientY,left:v.scrollLeft,top:v.scrollTop};return;}
             const p=position(e);
-            if(pivotMode){edit({...rig,pivot:p});drag.current={index:-1,record:false};return;}
             const rect=e.currentTarget.getBoundingClientRect();
             const near=points.findIndex(q=>Math.hypot((p.x-q.x)*rect.width,(p.y-q.y)*rect.height)<14);
             if(tool==="select") {setSelected(near>=0?near:null);if(near>=0)drag.current={index:near,record:true};return;}
@@ -100,34 +183,41 @@ export function PuppetEditor({image,initial,onConfirm,onCancel}:Props) {
           }} onPointerMove={e=>{
             if(pan.current){const v=viewport.current!;v.scrollLeft=pan.current.left-(e.clientX-pan.current.x);v.scrollTop=pan.current.top-(e.clientY-pan.current.y);return;}
             if(!drag.current)return;const p=position(e),{index,record}=drag.current;
-            if(index===-1)edit({...rig,pivot:p},record);else updatePoint(index,p,record);drag.current.record=false;
+            updatePoint(index,p,record);
+            drag.current.record=false;
           }} onPointerUp={endGesture} onPointerCancel={endGesture} onLostPointerCapture={endGesture} onAuxClick={e=>{if(e.button===1)e.preventDefault();}}>
             {(Object.keys(regionLabels) as RegionName[]).map(key=><polygon key={key} points={rig.regions[key].map(p=>`${p.x*1000},${p.y*1000}`).join(" ")} fill={key===region?"#e3b46c22":"transparent"} stroke={key===region?"#ffd58b":"#9cb9b0"} strokeWidth="2" vectorEffect="non-scaling-stroke"/>)}
-            {points.map((p,i)=><circle key={i} cx={p.x*1000} cy={p.y*1000} r={(i===selected?8:5)/zoom} fill={i===selected?"#fff":"#e3b46c"}/>)}
-            <path d={`M ${rig.pivot.x*1000-12} ${rig.pivot.y*1000} h 24 M ${rig.pivot.x*1000} ${rig.pivot.y*1000-12} v 24`} stroke="#ff8d73" strokeWidth="3"/>
+            {points.map((p,i)=><circle key={i} cx={p.x*1000} cy={p.y*1000} r={(i===selected?8:5)/zoom} stroke="#312a20" strokeWidth="1" vectorEffect="non-scaling-stroke" fill={i===selected?"#fff":"#e3b46c"}/>)}
           </svg>
         </div>
       </div>
-      <label className="field">Zoom · {zoom.toFixed(1)}× · Ctrl + rueda<input aria-label="Zoom" type="range" min="1" max="6" step=".1" value={zoom} onChange={e=>changeZoom(+e.target.value)}/></label>
-      <div className="button-row"><button className="quiet-button" onClick={()=>changeZoom(1)}>Ajustar a la vista</button><button className="quiet-button" aria-pressed={pivotMode} onClick={()=>{setPivotMode(!pivotMode);setTool("select");setSelected(null);}}>Ubicar articulación</button></div>
-      <label className="field">Región<select value={region} onChange={e=>{setRegion(e.target.value as RegionName);setSelected(null);setPivotMode(false);}}>{Object.entries(regionLabels).map(([key,label])=><option key={key} value={key}>{label} · {rig.regions[key as RegionName].length} puntos</option>)}</select></label>
-      <div className="point-controls"><label className="field">Punto seleccionado<select value={selected??""} onChange={e=>{setSelected(e.target.value===""?null:+e.target.value);setTool("select");setPivotMode(false);}}><option value="">Ninguno</option>{points.map((_,i)=><option key={i} value={i}>{i+1}</option>)}</select></label>
-        {(["x","y"] as const).map(axis=><label key={axis} className="field">{axis.toUpperCase()} %<input type="number" min="0" max="100" step=".1" disabled={selected===null&&!pivotMode} value={Math.round((pivotMode?rig.pivot[axis]:points[selected??-1]?.[axis]??0)*1000)/10} onChange={e=>{const p=pivotMode?rig.pivot:points[selected!];const next={...p,[axis]:clamp(+e.target.value/100)};if(pivotMode)edit({...rig,pivot:next});else updatePoint(selected!,next);}}/></label>)}
+
+      <p className="guide-status" role="status">
+        {complete(region) ? "✓ Contorno listo" : `${points.length} ${points.length === 1 ? "punto" : "puntos"} · mínimo ${step === 1 ? rig.lipPoints + 2 : 3}`}
+        {!complete(region) && points.length >= (step === 1 ? rig.lipPoints + 2 : 3) && " · Revisá que el contorno encierre un área sin cruces."}
+      </p>
+      <div className="zoom-tools">
+        <label className="field">Zoom · {zoom.toFixed(1)}×<input aria-label="Zoom" type="range" min="1" max="6" step=".1" value={zoom} onChange={e=>changeZoom(+e.target.value)}/></label>
+        <button className="quiet-button" onClick={()=>changeZoom(1)}>Ajustar a la vista</button>
       </div>
-      <div className="button-row"><button className="quiet-button" disabled={selected===null} onClick={remove}>Eliminar seleccionado · Supr</button><button className="quiet-button" onClick={()=>{edit({...rig,regions:{...rig.regions,[region]:[]}});setSelected(null);}}>Restaurar esta guía</button><button className="quiet-button" onClick={()=>{edit(newRig(initial.portrait.width,initial.portrait.height));setSelected(null);}}>Restaurar todas las guías</button></div>
-      <p className="help">Mantené presionada la rueda para arrastrar desde cualquier herramienta. Seleccioná un punto antes de borrarlo. Ctrl+Z deshace; Ctrl+Y rehace. Restaurar vacía los contornos y también se puede deshacer.</p>
-    </section><section className="preview-panel"><p className="kicker">Vista previa sin guías</p><Portrait image={image} rig={rig} opening={opening} emotion={emotion} autoBlink={blink}/>
-      <div className="preview-sliders">
-      <label className="field">Apertura manual · {Math.round(opening*100)} %<input aria-label="Apertura manual" type="range" min="0" max="1" step=".01" value={opening} onChange={e=>setOpening(+e.target.value)}/></label>
-      <label className="field">Recorrido · {(rig.travel*100).toFixed(1)} % de la foto<input aria-label="Recorrido" type="range" min=".002" max=".08" step=".001" value={rig.travel} onChange={e=>edit({...rig,travel:+e.target.value})}/></label>
       </div>
+    </section>
+    {step === 6 && <section className="portrait-review" aria-labelledby="review-title">
+      <h3 id="review-title" tabIndex={-1} ref={stepHeading}>Probá el retrato</h3>
+      <Portrait cutout image={image} rig={rig} opening={opening} emotion={emotion} autoBlink={blink}/>
+      <p className="help">Probá la boca y las expresiones antes de confirmar.</p>
+      <label className="field">Apertura de la boca · {Math.round(opening*100)} %<input aria-label="Apertura manual" type="range" min="0" max="1" step=".01" value={opening} onChange={e=>setOpening(+e.target.value)}/></label>
       <div className="button-row">{Object.entries(emotionLabels).map(([key,label])=><button key={key} className="quiet-button" aria-pressed={emotion===key} onClick={()=>setEmotion(key as Emotion)}>{label}</button>)}</div>
       <label className="blink-toggle"><input type="checkbox" checked={blink} onChange={e=>setBlink(e.target.checked)}/> Parpadeo automático</label>
-      <label className="field">Puntos iniciales que forman el borde del labio<input type="number" min="2" max={Math.max(3,rig.regions.jaw.length-1)} value={rig.lipPoints} onChange={e=>edit({...rig,lipPoints:Math.round(clamp(+e.target.value,2,Math.max(3,rig.regions.jaw.length-1)))})}/></label>
-      <label className="field">Rotación en articulación · {rig.rotation}°<input type="range" min="-8" max="8" step=".5" value={rig.rotation} onChange={e=>edit({...rig,rotation:+e.target.value})}/></label>
-      <p className="help">Usá contornos ajustados. La piel revelada y los párpados se reconstruyen con píxeles de la misma foto. En barbas, perfiles o regiones amplias pueden verse costuras.</p>
-    </section></div>
-    <div ref={errorBox} tabIndex={-1} className={attempted&&errors.length?"error-message editor-errors":""} role={attempted&&errors.length?"alert":undefined}>{attempted&&errors.length>0&&<><p>No se pudo confirmar. Revisá lo siguiente:</p><ul>{errors.map(error=><li key={error}>{error}</li>)}</ul></>}</div>
-    <footer className="editor-footer"><p className="help">{errors.length?"Al confirmar te indicaremos qué falta completar.":"Las cinco regiones están listas para guardar."}</p><div className="button-row"><button className="quiet-button" onClick={onCancel}>Cancelar</button><button className="action-link" onClick={confirm}>Confirmar configuración</button></div></footer>
+      <details className="advanced"><summary>Ajustes de movimiento</summary>
+        <label className="field">Recorrido · {(rig.travel*100).toFixed(1)} % de la foto<input aria-label="Recorrido" type="range" min=".002" max=".08" step=".001" value={rig.travel} onChange={e=>edit({...rig,travel:+e.target.value})}/></label>
+        <label className="field">Parpadeo cada {(rig.blinkInterval??4.6).toFixed(1)} s<input aria-label="Intervalo de parpadeo" type="range" min="1" max="12" step=".1" disabled={!blink} value={rig.blinkInterval??4.6} onChange={e=>edit({...rig,blinkInterval:+e.target.value})}/></label>
+        <label className="field">Rotación · {rig.rotation}°<input type="range" min="-8" max="8" step=".5" value={rig.rotation} onChange={e=>edit({...rig,rotation:+e.target.value})}/></label>
+      </details>
+    </section>}</div>
+    <footer className="editor-footer"><button className="quiet-button cancel" onClick={onCancel}>Cancelar</button><div className="button-row">
+      {step>0&&<button className="quiet-button" onClick={()=>go(step-1)}>Anterior</button>}
+      {step<6?<button className="action-link" disabled={step===0?!cropValid:!complete(region)} onClick={next}>{step===0?"Usar encuadre":step===5?"Probar retrato":"Siguiente"} →</button>:<button className="action-link" onClick={confirm}>Confirmar rostro</button>}
+    </div></footer>
   </dialog>;
 }
