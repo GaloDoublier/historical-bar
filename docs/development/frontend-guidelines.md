@@ -1,5 +1,7 @@
 # Frontend implementation guidelines — Phase A1
 
+**Active frontend refactor (2026-12-23):** [A1.5 visual redesign](frontend-visual-redesign.md) takes precedence for menu and creator. Do not modify the conversation room in this task.
+
 ## Stack and ownership
 - Next.js App Router, React, TypeScript, Tailwind CSS. Add other dependencies only when they solve a concrete need.
 - The frontend owns routing, UI, Canvas/image alignment, puppet animation, browser TTS and client interaction.
@@ -8,7 +10,7 @@
 ## App route sketch
 - `/`: main menu (new character / load character; latter disabled when no saved characters).
 - `/characters/new`: character form (name, portrait + embedded puppet editor modal, file attachments).
-- `/chat/[characterId]`: conversation room (western bar scene, pose states, text chat).
+- `/chat/[characterId]`: conversation room (existing provisional bar scene; redesign deferred).
 - Saved-character picker may be an overlay on `/` rather than a new route.
 
 ## Suggested small feature boundaries
@@ -28,8 +30,8 @@ These are guidelines, not a requirement for excessive directories or layers.
 - Persist reasonable prototype data locally; do not put full-size images in localStorage. IndexedDB can be used for images if necessary.
 
 ## UX / design
-- Favor the atmosphere, light, furniture, composition and outfit of `docs/references/bar-scene/example-02-rustic-bar/` above example-01. The faces are **not** identity assets.
-- Main menu should feel like a western video game (Minecraft-like saved-character selection as functional inspiration), not a conventional admin dashboard.
+- Menu and creator: classic, cinematic, quiet bar, original game-menu presentation and minimal guided creation. See A1.5 spec for precise design, motion, assets, layout and acceptance. Remove western styling from these surfaces only.
+- Old bar-scene references remain contextual for the future conversation room; do not reuse them as mandatory home art or production sprites.
 - Mobile/responsive behavior, accessible form/modal focus, clear error states.
 - For sources: select/list/remove files locally; label them **not processed** rather than showing fake upload or embedding success.
 

@@ -1,33 +1,17 @@
-# Menú principal — Historical Bar (Frontend MVP)
+# Menú principal — Historical Bar
 
-**Estado:** especificación funcional aceptada. La estética precisa se iterará con referencias.
+**Estado (2026-12-23):** funcional en historical-bar; rediseño visual A1.5 pendiente. La [especificación de rediseño](../development/frontend-visual-redesign.md) es la autoridad estética y de aceptación. Sustituye la dirección western/Red Dead Redemption del plan anterior.
 
 ## Propósito
-Pantalla de entrada con identidad western / viejo oeste, bar antiguo y tranquilo, inspirada a nivel de atmósfera y UI de videojuego en Red Dead Redemption 2. Evitar copiar marca, logos o UI propietaria. Experiencia narrativa, no dashboard SaaS.
+Entrada inmersiva como menú de un videojuego narrativo, con un bar de época clásico, cálido, tenue y ligeramente misterioso. Inspiración de presentación: The Room: Old Sins, con identidad original, no réplica del juego. Fondo clásico de alta calidad con algunas personas lejanas y ambiente tranquilo. Nombre grande arriba, fade de entrada, dos acciones sobrias; interfaz moderna y legible. No tablones, Rye, texturas gastadas, cursor western, iconos de adorno, ni dashboard. Ver layout, tokens, assets y motion en el documento A1.5.
 
-## Interfaz inicial
-- Título de la aplicación y una breve invitación a comenzar.
-- Fondo escénico de bar rústico, coherente con la referencia principal `docs/references/bar-scene/example-02-rustic-bar/`.
-- Dos acciones visibles: **Nuevo personaje** y **Cargar personaje / Continuar conversación**.
-- Si no hay personajes guardados, la segunda acción aparece deshabilitada con explicación breve.
-- Ajustes generales pueden existir en el futuro; no definirlos ni construirlos ahora.
+## Interfaz y estados
+- Título Historical Bar, frase breve sólo si suma, **Nuevo personaje** y **Cargar conversación**, versión discreta opcional.
+- Fondo escénico estático o loop sutil con fallback/poster; no audio audible automático. Música opcional posterior y sólo con interacción y derechos.
+- Nuevo personaje navega a /characters/new; Cargar conversación usa los personajes ya guardados en IndexedDB. Distinguir cargando/sin guardados/error y disponibilidad. No depender de hover para indicar estado.
+- Selector compacto de guardados con nombre/retrato cuando existe; ID estable independiente del nombre. Seleccionar abre /chat/[characterId]. No crear usuarios, guardados remotos ni persistencia de mensajes. No añadir una ruta de selector innecesaria.
 
-## Selector de personajes
-Inspiración funcional: selección de mundos guardados de Minecraft.
-- Al existir personajes, permitir abrir un selector con tarjetas/lista de personajes creados, nombre y retrato.
-- Elegir uno lleva a la conversación asociada o permite iniciar una nueva si aún no tiene mensajes.
-- No se requiere cuenta ni servidor para esta fase; usar persistencia local limitada para prototipado.
-- El nombre es el identificador visible, pero usar un `id` estable interno distinto: permite nombres duplicados y cambiar nombres sin romper rutas ni conversaciones.
-
-## Navegación
-- `/`: inicio y menú.
-- `/characters/new`: creador.
-- `/characters`: selector de personajes existentes (puede ser modal en la pantalla principal si resulta mejor; no duplicar pantallas sin necesidad).
-- `/chat/[characterId]`: sala de conversación.
-
-## Criterios de aceptación
-- Pantalla inicial visualmente coherente con el viejo oeste y bar rústico.
-- Nuevo personaje es claramente accesible.
-- Cargar personaje está inactivo sin personajes y funciona al existir al menos uno.
-- Selección de un personaje existente abre su sala con la cara configurada.
-- Sin autenticación ni backend.
+## Criterios
+- Conservar navegación, persistencia y estados existentes; accesibilidad con teclado y touch.
+- Menú legible y original, sin degradar el arte; entradas suaves y reduced-motion, sin bloquear acciones, responsive sin desbordes.
+- Revisar la [lista completa de aceptación](../development/frontend-visual-redesign.md#8-checklist-de-aceptación-visual-funcional-y-técnica). No modificar la sala de conversación para completar el menú.

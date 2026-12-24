@@ -1,6 +1,6 @@
 # Implementation plan — Historical Bar frontend (A1)
 
-**Status:** ready to start implementation. This plan deliberately avoids backend/RAG decisions.
+**Status (2026-12-23):** historical prototype milestones below. Menu, creator/editor and provisional chat exist in historical-bar. Prior bootstrap and puppet prompts are NOT active. Current task: **A1.5 — visual/UX redesign of menu, selector and creator/editor only.** Read [frontend visual redesign](frontend-visual-redesign.md). Preserve existing functionality, test and review screenshots. The conversation room, body sprites, backend, LLM and RAG are deferred.
 
 ## Milestone 0 — Bootstrap and context handoff
 1. Create **a separate implementation repository** for Historical Bar, following ADR-002.
@@ -39,5 +39,5 @@
 ## Not part of A1
 Accounts, hosted character storage, backend NestJS, PostgreSQL/Prisma, streaming LLM, secure API key management, RAG ingestion/embeddings, backgrounds/outfits picker.
 
-## Suggested first Codex request
-Read `AGENTS.md`, `docs/features/main-menu.md`, `docs/features/character-creation.md`, `docs/features/conversation-room.md`, and the visual reference README. Implement only **Milestone 1**. Preserve the existing Next.js setup; build three navigable screens, with the editor as a modal placeholder inside character creation. Take example-02 as primary aesthetic reference and avoid backend integrations. Run available checks and report results.
+## Historical first Codex request — superseded (do not run)
+Historical only: Read `AGENTS.md`, `docs/features/main-menu.md`, `docs/features/character-creation.md`, `docs/features/conversation-room.md`, and the visual reference README. Implement only **Milestone 1**. Preserve the existing Next.js setup; build three navigable screens, with the editor as a modal placeholder inside character creation. Take example-02 as primary aesthetic reference and avoid backend integrations. Run available checks and report results.

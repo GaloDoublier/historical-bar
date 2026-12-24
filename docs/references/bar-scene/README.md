@@ -1,5 +1,7 @@
 # Referencias visuales — sala de conversación
 
+**2026-12-23:** referencias históricas del diseño de sala, que queda diferido. El menú y el creador siguen ahora la [nueva especificación visual A1.5](../../development/frontend-visual-redesign.md), no la estética western de octubre. No usar este documento para cambiar la sala en la refacción actual.
+
 Estas referencias son **dos ejemplos alternativos de cómo podría verse la sala del bar**, no resultados separados por modelo generativo ni recursos finales del juego.
 
 Las imágenes se guardarán bajo `docs/references/bar-scene/`, separadas de los assets reales de la aplicación.

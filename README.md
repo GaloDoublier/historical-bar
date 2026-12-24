@@ -1,8 +1,10 @@
 # Historical Bar
 
-A frontend for creating historical characters and meeting them in a quiet, rustic western bar.
+A frontend for creating historical characters and meeting them in a quiet, classic bar.
 
 **Current iteration: integrated photo-puppet prototype with the rustic main menu.** Create and edit characters, align facial regions in an embedded modal, save portraits and rigs in IndexedDB, and open a local mock conversation with audio-driven jaw movement, blinking and eyebrow expressions. The merged menu keeps its video, typography, assets and cursor; Cargar conversación opens the saved-character list. See [prototype usage, verification and limitations](docs/development/puppet-prototype-delivery.md). Backend, LLM and RAG remain excluded.
+
+**Next task (2026-12-23):** [A1.5 visual redesign](docs/development/frontend-visual-redesign.md) of the main menu, saved-character selector and character creator/editor only. The current screenshots and assets reflect the old implementation; no visual changes have been shipped by the documentation update. The conversation room remains provisional and out of scope.
 
 ## Getting started
 
@@ -119,7 +121,7 @@ The project uses the official Tailwind Turbopack integration in `next.config.ts`
 
 Start with [AGENTS.md](AGENTS.md). The required documents and all twelve visual references were imported from [RAG-proyect-context](https://github.com/GaloDoublier/RAG-proyect-context); see [the import record](docs/development/context-import.md) for the exact source snapshot. No required files are missing.
 
-`example-02-rustic-bar` is the primary reference: warm hanging lanterns, aged wood and a quiet table. Example 01 is secondary for poses and actions. The menu uses an original generated background, not a copied reference photo. Production assets live under `public/assets/`; design references stay under `docs/references/`. These images are not prepared puppet sprites. See [menu asset provenance and generation prompt](docs/development/main-menu-assets.md). All assets and fonts are served locally.
+The old bar-scene references document the October prototype and future conversation ideas. The current menu/creator aesthetic is defined by the A1.5 spec (classic, cinematic, non-western). The menu uses an original generated background, not a copied reference photo. Production assets live under `public/assets/`; design references stay under `docs/references/`. These images are not prepared puppet sprites. See [menu asset provenance and generation prompt](docs/development/main-menu-assets.md). All assets and fonts are served locally.
 
 ## Verification and limitations
 
