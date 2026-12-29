@@ -1,8 +1,12 @@
 # Imported planning context
 
-## Current context handoff — 2026-12-23
+## Current context handoff — 2026-12-29
 
-The October import below was a **static snapshot**, not a linked repository or automatic sync. The current A1.5 UI/UX task is documented directly in this repository in [frontend-visual-redesign.md](frontend-visual-redesign.md), with updated main-menu/character-creation specs, guidelines and root AGENTS.md. The same redesign document and feature specs are maintained in the planning repository. Agents working here should read these local files and do not need access to the planning repo. Future updates to product decisions must explicitly update the relevant local context; there is no automatic cross-repo sync.
+Frontend V1 is merged in main (PR #3). The [backend/Gemini plan](backend-llm-plan.md) and updated product vision/agent guide are the operative local context for the next phase. This update records decisions only; the planning repository is not automatically updated.
+
+## Previous context handoff — 2026-12-23
+
+The October import below was a **static snapshot**, not a linked repository or automatic sync. The then-current A1.5 UI/UX task is documented directly in this repository in [frontend-visual-redesign.md](frontend-visual-redesign.md), with updated main-menu/character-creation specs, guidelines and root AGENTS.md. The same redesign document and feature specs are maintained in the planning repository. Agents working here should read these local files and do not need access to the planning repo. Future updates to product decisions must explicitly update the relevant local context; there is no automatic cross-repo sync.
 
 ## Historical import — 2026-10-15
 

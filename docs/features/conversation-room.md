@@ -1,6 +1,6 @@
 # Sala de conversación — especificación frontend (fase 1)
 
-**Estado:** dirección de producto acordada; detalles del pipeline gráfico pendientes de prototipo.
+**Estado (2026-12-29):** frontend V1 integrado; especificación visual histórica de fase 1. La [fase Gemini](../development/backend-llm-plan.md) sustituye el chat mock local por un contrato de backend con IA real local o respuestas pregrabadas temporales sin clave, historial localStorage por personaje y catálogo San Martín/Messi. Conservar la sala y animaciones actuales, sin rediseño. Los criterios mock de este documento aplican a A1, no a la entrega final.
 
 ## Objetivo y sensación
 
@@ -40,7 +40,7 @@ Evitar cambios de imagen agresivos que produzcan saltos de posición del rostro;
 - Estado de `thinking` mostrado mientras se simula la preparación de respuesta.
 - La interfaz puede mostrar elementos futuros solo como placeholders claramente no funcionales si aportan a la comprensión.
 
-## Futuro, NO implementar todavía
+## Fuera del alcance de fase 1 (ver plan vigente antes de implementar)
 
 - Selector de fondos/ambientes.
 - Selector de vestuario y cuerpos predeterminados.

@@ -2,9 +2,9 @@
 
 A frontend for creating historical characters and meeting them in a quiet, classic bar.
 
-**Current iteration: integrated photo-puppet prototype with the rustic main menu.** Create and edit characters, align facial regions in an embedded modal, save portraits and rigs in IndexedDB, and open a local mock conversation with audio-driven jaw movement, blinking and eyebrow expressions. The merged menu keeps its video, typography, assets and cursor; Cargar conversación opens the saved-character list. See [prototype usage, verification and limitations](docs/development/puppet-prototype-delivery.md). Backend, LLM and RAG remain excluded.
+**Current iteration:** frontend V1 (merged in PR #3). Local character creation, portrait/rig persistence and provisional conversation are available; the backend, LLM and RAG have not yet been implemented.
 
-**Next task (2026-12-23):** [A1.5 visual redesign](docs/development/frontend-visual-redesign.md) of the main menu, saved-character selector and character creator/editor only. The current screenshots and assets reflect the old implementation; no visual changes have been shipped by the documentation update. The conversation room remains provisional and out of scope.
+**Next phase (2026-12-29):** [NestJS backend and Gemini integration](docs/development/backend-llm-plan.md), using José de San Martín and Lionel Messi as predefined characters, anonymous access, localStorage chat history and temporary keyless mock. PostgreSQL/Prisma/pgvector are reserved for the subsequent RAG and public AI demo. This is approved planning, not implemented behavior.
 
 ## Getting started
 
@@ -33,7 +33,7 @@ The menu displays the version from `package.json`, starting at **1.0.0**. Keep i
 
 `typecheck` generates its route types first so it also works on a fresh checkout before a build. Keep `package-lock.json` committed; use `npm ci` for repeatable installs.
 
-## Routes
+## Routes (frontend prototype)
 
 | Route | Current behavior |
 | --- | --- |
@@ -51,6 +51,7 @@ README.md
 docs/
   development/
     context-import.md
+    backend-llm-plan.md
     frontend-guidelines.md
     frontend-implementation-plan.md
     main-menu-assets.md
@@ -121,7 +122,7 @@ The project uses the official Tailwind Turbopack integration in `next.config.ts`
 
 Start with [AGENTS.md](AGENTS.md). The required documents and all twelve visual references were imported from [RAG-proyect-context](https://github.com/GaloDoublier/RAG-proyect-context); see [the import record](docs/development/context-import.md) for the exact source snapshot. No required files are missing.
 
-The old bar-scene references document the October prototype and future conversation ideas. The current menu/creator aesthetic is defined by the A1.5 spec (classic, cinematic, non-western). The menu uses an original generated background, not a copied reference photo. Production assets live under `public/assets/`; design references stay under `docs/references/`. These images are not prepared puppet sprites. See [menu asset provenance and generation prompt](docs/development/main-menu-assets.md). All assets and fonts are served locally.
+The old bar-scene references document the October prototype and future conversation ideas. A1.5 is historical visual guidance; inspect the merged frontend V1 as the baseline. The menu uses an original generated background, not a copied reference photo. Production assets live under `public/assets/`; design references stay under `docs/references/`. These images are not prepared puppet sprites. See [menu asset provenance and generation prompt](docs/development/main-menu-assets.md). All assets and fonts are served locally.
 
 ## Verification and limitations
 
@@ -159,4 +160,4 @@ Main-menu verification on 2026-10-15:
 
 See the [PR overview, testing steps and screenshot gallery](docs/development/photo-puppet-chat-pr.md) for the integrated prototype.
 
-This PR integrates the existing menu and photo-puppet prototype. Further milestones require a separate request. Character data stays in this browser; source files retain metadata only, audio is independent from mock text, and skin reconstruction can show seams. See [prototype delivery notes](docs/development/puppet-prototype-delivery.md).
+The earlier PR integrated the menu and photo-puppet prototype. Frontend V1 is now merged; subsequent implementation requires a separate request and follows the backend/Gemini plan. Earlier prototype limitations and verification are recorded in [prototype delivery notes](docs/development/puppet-prototype-delivery.md).

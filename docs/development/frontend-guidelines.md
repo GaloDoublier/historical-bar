@@ -1,6 +1,6 @@
 # Frontend implementation guidelines — Phase A1
 
-**Active frontend refactor (2026-12-23):** [A1.5 visual redesign](frontend-visual-redesign.md) takes precedence for menu and creator. Do not modify the conversation room in this task.
+**Status (2026-12-29):** frontend V1 is merged. The A1.5 redesign was a prior scoped task; preserve the existing UI. The [backend/Gemini plan](backend-llm-plan.md) governs phase 2, including localStorage chat history and eventual NestJS integration. Do not modify frontend as part of the documentation update.
 
 ## Stack and ownership
 - Next.js App Router, React, TypeScript, Tailwind CSS. Add other dependencies only when they solve a concrete need.

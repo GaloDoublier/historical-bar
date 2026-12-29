@@ -1,23 +1,26 @@
-# Historical Bar — Frontend agent guide
+# Historical Bar — Agent guide
 
-Historical Bar is a game-like conversational app set in a quiet, classic, warmly lit bar. This repository contains the existing **Next.js frontend**, including main menu, local character persistence, deterministic photo-puppet editor and provisional mock conversation.
+Historical Bar (Secluded Bar) is a game-like conversational app set in a quiet bar. The Next.js frontend V1 is merged in main (PR #3). Preserve its current functionality, appearance and local character/puppet data.
 
-## Active goal — 2026-12-23 (A1.5)
-**Redesign only the main menu, saved-character selector and create/edit character screen with its embedded facial editor.** Existing functionality must be preserved. The new non-western art direction and UX are recorded in [frontend visual redesign](docs/development/frontend-visual-redesign.md). Read that document FIRST, then [main menu](docs/features/main-menu.md), [character creation](docs/features/character-creation.md), and [frontend guidelines](docs/development/frontend-guidelines.md). Inspect the real source before refactoring. The previous western menu, aged typography, wooden planks and cursor have been superseded for these screens.
+## Active planning context — 2026-12-29 (phase 2)
 
-**Do not redesign or implement the conversation room, body/arms/drink sprites, new animations, backend, LLM/RAG or new persistence in this task.** Preserve the current route and its functional contract; existing chat is a provisional mock, not final product. Old bar-scene references, implementation milestones and October screenshots describe the prior phase, not the active work. Read chat-specific specs only when that work is explicitly requested.
+The next implementation phase is the [backend and Gemini integration plan](docs/development/backend-llm-plan.md), which must be read FIRST for backend work. The current update is documentation only: do not implement backend, modify frontend, add dependencies or configure credentials unless separately requested.
+
+The approved phase 2 scope is anonymous access, two predefined characters (José de San Martín and Lionel Messi), static server-side prompts, real Gemini locally, temporary mock mode without a key, localStorage chat history per character, and basic global consumption control. Do not implement authentication, database, uploads, embeddings or RAG in phase 2. PostgreSQL + Prisma + pgvector is the agreed future persistence architecture; the public portfolio demo must eventually use real AI and RAG after abuse protection is verified.
+
+A1/A1.5 frontend documents are historical or feature-specific guidance, not an active redesign task. Read the existing source before implementing the next phase. Do not treat the earlier exclusion of backend/LLM in A1 as a permanent restriction.
 
 ## Stack and structure
 - Next.js App Router, React, strict TypeScript, Tailwind CSS, ESLint and npm. Use src/ and @/*; keep route files thin.
 - Existing features: src/features/characters/, src/features/puppet/, src/features/chat/. Shared primitives in src/components/ui/ when useful. Prefer server components except actual browser interaction.
 - Preserve local IndexedDB Blob + PuppetRigV1, validRig/rigErrors, expressions, editor history and renderer. UI refactor must not change saved data format, CPU image algorithms or identity. Keep the editor as a modal inside character creation.
 - Keep reference images in docs/references/; production assets in public/assets/. Use original, properly licensed high-quality assets. Do not copy game assets or exact proprietary UI. Scope new CSS to menu/creator including modal; styles shared with chat require regression checks.
-- Sources are metadata-only, not processed or uploaded. No API routes, credentials, accounts, remote uploads, NestJS, Prisma, embeddings or RAG.
+- Existing frontend sources are metadata-only. Phase 2 will add NestJS and Gemini only as specified; no secrets in the client or Git, accounts, remote uploads, Prisma implementation, embeddings or RAG yet.
 
 ## Context and working method
-The application-local docs are the actionable source for this refactor. [Context provenance](docs/development/context-import.md) explains the previous static import and current mirrored specification; no second checkout or access to a private repository is required. [Product vision](docs/project/vision.md) is background; not authorization for future work. [Implementation plan](docs/development/frontend-implementation-plan.md) records historical milestones and the current task.
+The application-local docs are the actionable source. [Context provenance](docs/development/context-import.md) explains the previous static import; no second checkout or access to a private repository is required. [Product vision](docs/project/vision.md) defines the long-term goals. [Frontend implementation plan](docs/development/frontend-implementation-plan.md) records historical milestones.
 
-Work in small verifiable steps. Check the baseline, implement menu then creator/modal, inspect final desktop and mobile screenshots and check existing feature regressions. Run npm test, npm run lint, npm run typecheck, npm run build and relevant browser smoke checks. Report actual checks and limitations. Do not publish/push without user authorization.
+Work in small verifiable steps. Check the baseline and verify the behavior relevant to the authorized task; avoid regressions in existing features. For documentation-only updates, verify the diff is restricted to context files. For implementation changes, run npm test, npm run lint, npm run typecheck, npm run build and relevant browser smoke checks. Report actual checks and limitations. Do not publish/push without user authorization.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
