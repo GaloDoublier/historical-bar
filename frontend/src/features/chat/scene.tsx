@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Portrait } from "@/features/puppet/portrait";
-import type { Character } from "@/features/characters/storage";
+import type { Guest } from "@/features/characters/presets";
+import { validRig } from "@/features/puppet/rig";
 
 const root = "/assets/images/assets-conversacion/";
 const bodies = {
@@ -14,17 +15,18 @@ export type Pose = keyof typeof bodies;
 import { framePortrait, type Fit } from "./framing";
 
 export function Scene({character, pose, fit, blink, talking}:{
-  character:Character; pose:Pose; fit:Fit; blink:number; talking:boolean;
+  character:Guest; pose:Pose; fit:Fit; blink:number; talking:boolean;
 }) {
-  const frame=useMemo(()=>character.rig.crop ? undefined : framePortrait(character.rig,{x:0,y:0,zoom:1}),[character.rig]);
+  const ready=useMemo(()=>validRig(character.rig),[character.rig]);
+  const frame=useMemo(()=>!ready || character.rig.crop ? undefined : framePortrait(character.rig,{x:0,y:0,zoom:1}),[character.rig,ready]);
   return <div className="stage" aria-hidden="true">
     {Object.entries(bodies).map(([key,file])=><div key={key} className="plate"
       style={{backgroundImage:`url("${root}${file}")`,visibility:key===pose?"visible":"hidden"}}/>)}
-    <div className="head" style={{transform:`translate(${fit.x}%,${fit.y}%) scale(${fit.zoom})`}}>
+    {ready && <div className="head" style={{transform:`translate(${fit.x}%,${fit.y}%) scale(${fit.zoom})`}}>
       <Portrait image={character.image} rig={character.rig} speaking={talking}
         cutout legacyFrame={frame} closed={pose==="drinking"} emotion={pose==="thinking"?"anger":"neutral"}
         autoBlink={blink>0} blinkInterval={blink}/>
-    </div>
+    </div>}
     <svg viewBox="0 0 1536 1024" className="plate">
       {/* Both full-size arm plates have an almost black JPEG background (RGB 5,1,0).
           Key that background to transparency without moving or tracing the hand. */}

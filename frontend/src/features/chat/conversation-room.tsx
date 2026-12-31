@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { getCharacter, type Character } from "@/features/characters/storage";
+import { chat, getCharacter, type Guest as Character } from "@/features/characters/presets";
 import { Scene, type Pose } from "./scene";
 import "./room.css";
 import { spanishVoices } from "./voices";
@@ -20,19 +20,12 @@ export function ConversationRoom({characterId}:{characterId:string}) {
     <Link href="/">← Volver al menú</Link>
     {character===undefined?<p role="status">Preparando tu mesa…</p>:<>
       <h1>El bar te espera</h1>
-      <p>{error||"Creá y guardá un personaje en este navegador para verlo en la sala."}</p>
-      <Link className="action-link" href="/characters/new">Crear personaje</Link>
+      <p role="alert">{error}</p>
     </>}
   </main>;
 }
 
 const labels={idle:"Escuchando",thinking:"Pensando…",drinking:"Bebiendo",speaking:"Respondiendo"};
-const replies=[
-  "Esa pregunta me recuerda a una noche como esta. Afuera llovía y nadie en la mesa se animaba a hablar primero.",
-  "Con los años aprendí que dos personas pueden recordar el mismo día de maneras muy distintas. ¿Cómo lo habrías contado vos?",
-  "Dejame darte un consejo. Si querés entender una época, escuchá lo que se dice en las mesas de un bar.",
-];
-
 function TypedLine({text, complete, rate}:{text:string; complete:boolean; rate:number}) {
   const [count,setCount]=useState(0);
   const [delay]=useState(()=>42/rate);
@@ -57,7 +50,7 @@ function TypedLine({text, complete, rate}:{text:string; complete:boolean; rate:n
 }
 
 function Table({character}:{character:Character}) {
-  const [messages,setMessages]=useState([`Soy ${character.name}. Tomá asiento. ¿Sobre qué te gustaría conversar?`]);
+  const [messages,setMessages]=useState([character.greeting]);
   const [input,setInput]=useState("");
   const [pose,setPose]=useState<Pose>("idle");
   const [talking,setTalking]=useState(false);
@@ -65,7 +58,7 @@ function Table({character}:{character:Character}) {
   const [voice,setVoice]=useState("");
   const selectedVoice=voices.find(v=>v.voiceURI===voice)??voices[0];
   const [notice,setNotice]=useState("");
-  const [settings,configure]=useState({pitch:1,rate:1,volume:1,drink:16,blink:character.rig.blinkInterval??4.6,x:0,y:0,zoom:1});
+  const [settings,configure]=useState({pitch:0.7,rate:0.9,volume:1,drink:10,blink:3,x:0,y:0,zoom:1});
   const timer=useRef<number>(0);
   const speech=useRef<SpeechSynthesisUtterance|null>(null);
   const log=useRef<HTMLDivElement>(null);
@@ -137,10 +130,18 @@ function Table({character}:{character:Character}) {
 
   useEffect(()=>{
     if(pose!=="thinking")return;
-    const reply=replies[((messages.length-2)/2)%replies.length];
-    const id=window.setTimeout(()=>respond(reply),1800);
-    return ()=>clearTimeout(id);
-  },[pose,messages.length]);
+    const controller=new AbortController();
+    chat(character.id,messages,controller.signal).then(reply=>{
+      if(!controller.signal.aborted)respond(reply);
+    }).catch(()=>{
+      if(controller.signal.aborted)return;
+      setInput(messages.at(-1)??"");
+      setMessages(old=>old.slice(0,-1));
+      setNotice("No se pudo enviar el mensaje. Volvé a intentarlo.");
+      setPose("idle");
+    });
+    return ()=>controller.abort();
+  },[pose,messages,character.id]);
 
   function send(e:React.FormEvent){
     e.preventDefault();
@@ -196,7 +197,7 @@ function Table({character}:{character:Character}) {
     <section className="dialogue" aria-labelledby="speaker">
       <header>
         <h1 id="speaker" title={character.name}>{character.name}</h1>
-        <span role="status" data-testid="character-state">{labels[pose]}</span>
+        <span role="status" data-testid="character-state">{labels[pose]} · Simulación sin IA</span>
       </header>
       <div className="chat-log" role="log" aria-label="Historial de conversación" tabIndex={0}
         ref={log} onScroll={event=>{
@@ -221,7 +222,7 @@ function Table({character}:{character:Character}) {
     </section>
     <form onSubmit={send}>
       <input id="message-input" aria-label="Tu mensaje" placeholder="Escribí un mensaje…" value={input}
-        maxLength={1000} onChange={e=>setInput(e.target.value)}/>
+        readOnly={pose==="thinking"} maxLength={1000} onChange={e=>setInput(e.target.value)}/>
       {pose==="speaking"?<button type="button" onClick={()=>finish()}>Detener</button>:
       <button disabled={busy||!input.trim()}>Enviar →</button>}
     </form>
