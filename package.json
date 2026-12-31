@@ -2,31 +2,23 @@
   "name": "historical-bar",
   "version": "1.0.0",
   "private": true,
-  "scripts": {
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint . --max-warnings=0",
-    "typecheck": "next typegen && tsc --noEmit"
-  },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "engines": {
-    "node": ">=20.9.0",
+    "node": ">=22.18.0",
     "npm": ">=10"
   },
-  "dependencies": {
-    "next": "16.4.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+  "scripts": {
+    "dev": "concurrently -k -n web,api \"npm run dev -w frontend\" \"npm run dev -w backend\"",
+    "start": "concurrently -k -n web,api \"npm start -w frontend\" \"npm start -w backend\"",
+    "test": "npm run test --workspaces",
+    "build": "npm run build --workspaces",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.1",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "concurrently": "^9"
   }
 }

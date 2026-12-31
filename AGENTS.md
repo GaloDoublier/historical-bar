@@ -1,8 +1,12 @@
-# Historical Bar — Frontend agent guide
+# Historical Bar - Phase 2
+
+Use npm workspaces from the root. See [setup](README.md) and [backend architecture](docs/development/backend.md). Keep NestJS modules in backend/src and Next.js in frontend/. The A1.5 scope restrictions below are historical. Frontend paths below are relative to frontend/ except root docs/ and hoisted node_modules/. Preserve local data and mock chat until integration is requested.
+
+## Historical frontend guide
 
 Historical Bar is a game-like conversational app set in a quiet, classic, warmly lit bar. This repository contains the existing **Next.js frontend**, including main menu, local character persistence, deterministic photo-puppet editor and provisional mock conversation.
 
-## Active goal — 2026-12-23 (A1.5)
+## Previous goal — 2026-12-23 (A1.5)
 **Redesign only the main menu, saved-character selector and create/edit character screen with its embedded facial editor.** Existing functionality must be preserved. The new non-western art direction and UX are recorded in [frontend visual redesign](docs/development/frontend-visual-redesign.md). Read that document FIRST, then [main menu](docs/features/main-menu.md), [character creation](docs/features/character-creation.md), and [frontend guidelines](docs/development/frontend-guidelines.md). Inspect the real source before refactoring. The previous western menu, aged typography, wooden planks and cursor have been superseded for these screens.
 
 **Do not redesign or implement the conversation room, body/arms/drink sprites, new animations, backend, LLM/RAG or new persistence in this task.** Preserve the current route and its functional contract; existing chat is a provisional mock, not final product. Old bar-scene references, implementation milestones and October screenshots describe the prior phase, not the active work. Read chat-specific specs only when that work is explicitly requested.
