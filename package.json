@@ -2,23 +2,20 @@
   "name": "historical-bar",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "frontend",
-    "backend"
-  ],
   "engines": {
     "node": ">=22.18.0",
-    "npm": ">=10"
+    "pnpm": "10.x"
   },
   "scripts": {
-    "dev": "concurrently -k -n web,api \"npm run dev -w frontend\" \"npm run dev -w backend\"",
-    "start": "concurrently -k -n web,api \"npm start -w frontend\" \"npm start -w backend\"",
-    "test": "npm run test --workspaces",
-    "build": "npm run build --workspaces",
-    "lint": "npm run lint --workspaces",
-    "typecheck": "npm run typecheck --workspaces"
+    "dev": "concurrently -k -n web,api \"pnpm --filter ./frontend dev\" \"pnpm --filter ./backend dev\"",
+    "start": "concurrently -k -n web,api \"pnpm --filter ./frontend start\" \"pnpm --filter ./backend start\"",
+    "test": "pnpm -r run test",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck"
   },
   "devDependencies": {
     "concurrently": "^9"
-  }
+  },
+  "packageManager": "pnpm@10.28.1"
 }

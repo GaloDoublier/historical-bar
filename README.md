@@ -4,24 +4,24 @@ La fase 2 incorpora una API NestJS al prototipo de Next.js. Los personajes y ret
 
 ## Arranque local
 
-Usá Node.js 24 y npm 10 o superior. Desde la raíz, con los puertos 3000 y 3001 libres, ejecutá
+Usá Node.js 24 y pnpm 10.28.1. Desde la raíz, con los puertos 3000 y 3001 libres, ejecutá
 
 ```sh
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 Abrí [el menú](http://localhost:3000) y [el estado de la API](http://localhost:3001/health). Ambos procesos recargan cambios. Ctrl+C detiene los dos. Mantené el mismo origen del frontend para acceder a tus personajes guardados.
 
 | Comando desde la raíz | Acción |
 | --- | --- |
-| npm run dev -w frontend | Inicia solo Next.js |
-| npm run dev -w backend | Inicia solo NestJS |
-| npm test | Ejecuta las pruebas de ambos proyectos, incluida la prueba HTTP |
-| npm run lint | Ejecuta ESLint |
-| npm run typecheck | Verifica TypeScript |
-| npm run build | Compila ambas aplicaciones |
-| npm start | Arranca ambas aplicaciones ya compiladas |
+| pnpm --filter ./frontend dev | Inicia solo Next.js |
+| pnpm --filter ./backend dev | Inicia solo NestJS |
+| pnpm test | Ejecuta las pruebas de ambos proyectos, incluida la prueba HTTP |
+| pnpm lint | Ejecuta ESLint |
+| pnpm typecheck | Verifica TypeScript |
+| pnpm build | Compila ambas aplicaciones |
+| pnpm start | Arranca ambas aplicaciones ya compiladas |
 
 ## Configuración
 
@@ -33,11 +33,11 @@ Los valores predeterminados permiten arrancar sin archivos de entorno. Para camb
 | backend/.env | FRONTEND_ORIGIN | http://localhost:3000 |
 | frontend/.env.local | NEXT_PUBLIC_API_URL | http://localhost:3001 |
 
-FRONTEND_ORIGIN es el origen permitido por CORS, sin barra final. NEXT_PUBLIC_API_URL queda reservada para la futura integración y es pública. Nunca guardes secretos en variables NEXT_PUBLIC_. Para usar otro puerto web ejecutá `npm run dev -w frontend -- --port 3100` y actualizá FRONTEND_ORIGIN antes de iniciar la API por separado.
+FRONTEND_ORIGIN es el origen permitido por CORS, sin barra final. NEXT_PUBLIC_API_URL queda reservada para la futura integración y es pública. Nunca guardes secretos en variables NEXT_PUBLIC_. Para usar otro puerto web ejecutá `pnpm --filter ./frontend dev --port 3100` y actualizá FRONTEND_ORIGIN antes de iniciar la API por separado.
 
 ## Organización
 
-npm workspaces administra frontend/ y backend/ con un único package-lock.json. Para agregar una dependencia usá `npm install nombre -w backend` o `-w frontend`.
+pnpm workspaces administra frontend/ y backend/ con un único pnpm-lock.yaml. Para agregar una dependencia usá `pnpm --filter ./backend add nombre` o `pnpm --filter ./frontend add nombre`.
 
 - **frontend/** contiene las rutas /, /characters/new, /characters/new?edit=id y /chat/[characterId], los recursos locales en public/assets/ y las pruebas. Ejecutá las herramientas visuales opcionales desde esa carpeta.
 - **backend/** contiene la API. [Arquitectura y despliegue](docs/development/backend.md).

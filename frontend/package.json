@@ -11,8 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "engines": {
-    "node": ">=20.9.0",
-    "npm": ">=10"
+    "node": ">=20.9.0"
   },
   "dependencies": {
     "next": "16.4.1",
