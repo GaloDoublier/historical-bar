@@ -11,18 +11,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@nestjs/core": "^11",
+    "@google/genai": "^3.12.0",
     "@nestjs/common": "^11",
-    "@nestjs/platform-express": "^11",
     "@nestjs/config": "^4",
+    "@nestjs/core": "^11",
+    "@nestjs/platform-express": "^11",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7"
   },
   "devDependencies": {
     "@nestjs/cli": "^11",
     "@types/node": "^22",
-    "typescript": "^5",
     "eslint": "^9",
+    "typescript": "^5",
     "typescript-eslint": "^8"
   }
 }

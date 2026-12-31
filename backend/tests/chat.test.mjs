@@ -4,6 +4,7 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "../dist/app.module.js";
 
 test("public catalog and validated mock conversation", async t => {
+  process.env.GEMINI_API_KEY = "";
   const app = await NestFactory.create(AppModule, { logger: false });
   t.after(() => app.close());
   await app.listen(0, "127.0.0.1");

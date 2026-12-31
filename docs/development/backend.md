@@ -1,4 +1,4 @@
-﻿# Fase 2 · API de Historical Bar
+# Fase 2 · API de Historical Bar
 
 [Arranque, comandos y entorno](../../README.md)
 
@@ -14,7 +14,19 @@ GET /health devuelve HTTP 200 con JSON `{"status":"ok"}`. Comprueba que la API r
 
 `GET /characters` lista id, name y greeting. `GET /characters/:id` expone esos mismos campos para un personaje. El servidor conserva los prompts.
 
-`POST /chat` acepta JSON como `{"characterId":"messi","message":"Hola","history":[]}` y devuelve HTTP 200 con characterId, reply y mode igual a mock. El historial opcional incluye hasta diez entradas previas con role (user o assistant) y content. Cada texto admite hasta 1000 caracteres. No repitas el mensaje nuevo en el historial. Los campos extra o inválidos producen 400 y un ID desconocido produce 404. El proveedor rota las respuestas según la última intervención del personaje sin almacenar mensajes.
+`POST /chat` acepta JSON como `{"characterId":"messi","message":"Hola","history":[]}` y devuelve HTTP 200 con characterId, reply y mode igual a `mock` o `gemini`. El historial opcional incluye hasta diez entradas previas con role (user o assistant) y content. Cada texto admite hasta 1000 caracteres. No repitas el mensaje nuevo en el historial. Los campos extra o inválidos producen 400 y un ID desconocido produce 404. El mock rota las respuestas según la última intervención del personaje sin almacenar mensajes.
+
+### Probar Gemini localmente
+
+Copiá `backend/.env.example` a `backend/.env` si todavía no existe. Completá `GEMINI_API_KEY` solo allí y reiniciá con `pnpm --filter ./backend dev`. Con clave el servidor escucha únicamente en 127.0.0.1. Sin ella responde en modo mock. No configures la clave en despliegues públicos.
+
+En otra terminal PowerShell ejecutá una solicitud de prueba (consume un intento si hay clave).
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:3001/chat -ContentType 'application/json' -Body '{"characterId":"messi","message":"Hola","history":[]}'
+```
+
+Repetí con `san-martin`. Revisá el modo y las métricas en la consola del servidor. El [presupuesto local](gemini-local.md) se reinicia al terminar el proceso. Un error de Google nunca activa el mock.
 
 ## Despliegue posible
 

@@ -1,7 +1,6 @@
 # Fase 2 — Backend e integración con Gemini
 
-**Fecha:** 2026-12-29  
-**Estado:** alcance y decisiones de arquitectura acordados; implementación pendiente. Esta especificación no acredita que exista un backend ni autoriza por sí sola a implementar código. El frontend V1 ya está integrado en `main` (PR #3); conservar su estética, rutas, escena y renderer. Este documento prevalece sobre los alcances del prototipo A1 para la siguiente fase.
+**Actualizado el 2026-12-31.** NestJS expone salud, catálogo y chat con mock o Gemini local. El paso 3 queda pendiente de validación con clave real. Se eligieron **Google Gemini Developer API** y **`gemini-3.5-flash-lite`** para generación local. Ver el [plan de integración y pruebas](gemini-local.md). Conservar la estética, rutas, escena y renderer del frontend V1. Este documento prevalece sobre el alcance histórico de A1.
 
 ## Objetivo y alcance
 
@@ -69,4 +68,4 @@ Los números propuestos anteriormente (por ejemplo, 100 requests/día, 5/minuto 
 5. Verificar ambos modos, aislamiento de chats, validación/límites, errores, seguridad del secreto, casos de cuota y regresiones del frontend.
 6. Diseñar PostgreSQL/Prisma/pgvector, servicio RAG y fuentes curadas; implementar en fase separada. Resolver protección de la demo antes de activar Gemini públicamente.
 
-**Pendientes de definición:** modelo/SDK y cuotas concretas de Gemini, streaming vs respuesta completa, valores de límites, hosting y estrategia persistente de presupuesto, implementación exacta del catálogo visual y esquema/contrato RAG. No fijarlos sin pruebas y decisión correspondiente.
+**Pendiente de validar con pruebas** el SDK, los límites operativos y la latencia con respuesta completa. Quedan para más adelante el streaming, el catálogo visual definitivo, el hosting, el presupuesto persistente y el contrato RAG. Las [opciones de embeddings, costos y publicación](gemini-local.md#evaluaciones-futuras) son referencias para esas decisiones.

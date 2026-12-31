@@ -5,6 +5,7 @@ import { chat, getCharacter, type Guest as Character } from "@/features/characte
 import { Scene, type Pose } from "./scene";
 import "./room.css";
 import { spanishVoices } from "./voices";
+import { loadHistory, saveHistory } from "./history";
 
 export function ConversationRoom({characterId}:{characterId:string}) {
   const [character,setCharacter]=useState<Character|null>();
@@ -50,7 +51,11 @@ function TypedLine({text, complete, rate}:{text:string; complete:boolean; rate:n
 }
 
 function Table({character}:{character:Character}) {
-  const [messages,setMessages]=useState([character.greeting]);
+  const [history,setHistory]=useState(()=>loadHistory(character.id));
+  const [messages,setMessages]=useState(()=>[character.greeting,...history.map(entry=>entry.content)]);
+  const last=history.at(-1);
+  const mode=last?.role==="assistant"?last.mode:undefined;
+  const [storageWarning,setStorageWarning]=useState("");
   const [input,setInput]=useState("");
   const [pose,setPose]=useState<Pose>("idle");
   const [talking,setTalking]=useState(false);
@@ -131,17 +136,38 @@ function Table({character}:{character:Character}) {
   useEffect(()=>{
     if(pose!=="thinking")return;
     const controller=new AbortController();
-    chat(character.id,messages,controller.signal).then(reply=>{
-      if(!controller.signal.aborted)respond(reply);
-    }).catch(()=>{
+    chat(character.id,messages,controller.signal).then(result=>{
+      if(controller.signal.aborted)return;
+      const updated: typeof history = [...history,
+        {role:"user",content:messages.at(-1)!},
+        {role:"assistant",content:result.reply,mode:result.mode},
+      ];
+      setHistory(updated);
+      setStorageWarning(saveHistory(character.id,updated)?"":"No se pudo guardar el historial en este navegador.");
+      respond(result.reply);
+    }).catch(error=>{
       if(controller.signal.aborted)return;
       setInput(messages.at(-1)??"");
       setMessages(old=>old.slice(0,-1));
-      setNotice("No se pudo enviar el mensaje. Volvé a intentarlo.");
+      setNotice(error instanceof Error && error.name==="Error" ? error.message : "No se pudo enviar el mensaje. Volvé a intentarlo.");
       setPose("idle");
     });
     return ()=>controller.abort();
-  },[pose,messages,character.id]);
+  },[pose,messages,character.id,history]);
+
+  function resetChat(){
+    if(busy||!window.confirm("¿Borrar la conversación con "+character.name+" en este navegador?"))return;
+    if(!saveHistory(character.id,[])){
+      setStorageWarning("No se pudo borrar el historial del navegador.");
+      return;
+    }
+    setHistory([]);
+    setMessages([character.greeting]);
+    setPose("idle");
+    setNotice("");
+    setStorageWarning("");
+    follow.current=true;
+  }
 
   function send(e:React.FormEvent){
     e.preventDefault();
@@ -173,6 +199,7 @@ function Table({character}:{character:Character}) {
       <details>
         <summary>Ajustes</summary>
         <aside>
+          <button type="button" disabled={busy||!started} onClick={resetChat}>Reiniciar conversación</button>
           <h2>Voz de prueba</h2>
           <select aria-label="Voz" disabled={!voices.length} value={selectedVoice?.voiceURI??""} onChange={e=>setVoice(e.target.value)}>
             {!voices.length&&<option value="">Español · sin voces disponibles</option>}
@@ -197,7 +224,7 @@ function Table({character}:{character:Character}) {
     <section className="dialogue" aria-labelledby="speaker">
       <header>
         <h1 id="speaker" title={character.name}>{character.name}</h1>
-        <span role="status" data-testid="character-state">{labels[pose]} · Simulación sin IA</span>
+        <span role="status" data-testid="character-state">{labels[pose]} · {mode==="gemini"?"Simulación con Gemini":mode==="mock"?"Simulación sin IA":"Simulación"}</span>
       </header>
       <div className="chat-log" role="log" aria-label="Historial de conversación" tabIndex={0}
         ref={log} onScroll={event=>{
@@ -207,8 +234,9 @@ function Table({character}:{character:Character}) {
         <div ref={thread} className="chat-thread">
           {messages.map((text,i)=>{
             const visitor=i%2===1;
+            const entry=history[i-1];
             return <article key={i} className={visitor?"visitor-line":"character-line"}>
-              <strong>{visitor?"Vos":character.name}</strong>
+              <strong>{visitor?"Vos":character.name}{entry?.role==="assistant" && entry.mode==="mock"?" · Sin IA":""}</strong>
               {visitor?<p>{text}</p>:<>
                 <span className="sr-only">{text}</span>
                 <TypedLine text={text} rate={settings.rate}
@@ -219,6 +247,7 @@ function Table({character}:{character:Character}) {
         </div>
       </div>
       {notice&&<small role="alert">{notice}</small>}
+      {storageWarning&&<small role="alert">{storageWarning}</small>}
     </section>
     <form onSubmit={send}>
       <input id="message-input" aria-label="Tu mensaje" placeholder="Escribí un mensaje…" value={input}
