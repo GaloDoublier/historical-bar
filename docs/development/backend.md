@@ -6,9 +6,15 @@ Según ADR-002, ADR-003, ADR-006 y ADR-007, Next.js mantiene la interfaz y NestJ
 
 ## Primer módulo
 
-backend/src/main.ts inicia Nest con Express, configura CORS y abre el puerto. AppModule importa ConfigModule y HealthModule. Cada funcionalidad tendrá su propia carpeta y controlador. Agregá servicios cuando haya lógica que separar.
+backend/src/main.ts inicia Nest con Express, configura CORS y abre el puerto. AppModule importa ConfigModule, HealthModule, CharactersModule y ChatModule. Cada funcionalidad tendrá su propia carpeta y controlador. Agregá servicios cuando haya lógica que separar.
 
 GET /health devuelve HTTP 200 con JSON `{"status":"ok"}`. Comprueba que la API responde sin consultar servicios externos. No hay base de datos, autenticación, proveedores de IA ni carga de archivos en esta etapa.
+
+## Personajes y simulación
+
+`GET /characters` lista id, name y greeting. `GET /characters/:id` expone esos mismos campos para un personaje. El servidor conserva los prompts.
+
+`POST /chat` acepta JSON como `{"characterId":"messi","message":"Hola","history":[]}` y devuelve HTTP 200 con characterId, reply y mode igual a mock. El historial opcional incluye hasta diez entradas previas con role (user o assistant) y content. Cada texto admite hasta 1000 caracteres. No repitas el mensaje nuevo en el historial. Los campos extra o inválidos producen 400 y un ID desconocido produce 404. El proveedor rota las respuestas según la última intervención del personaje sin almacenar mensajes.
 
 ## Despliegue posible
 

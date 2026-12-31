@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { version } from "../../../package.json";
 import { LoadCharacterButton } from "./load-character-button";
 import { MenuScene } from "./menu-scene";
@@ -11,7 +10,6 @@ export function MainMenu() {
       <MenuScene />
       <h1 className={styles.title}>Historical Bar</h1>
       <nav className={styles.actions} aria-label="Menú principal">
-        <Link className={styles.newCharacter} href="/characters/new">Nuevo personaje</Link>
         <LoadCharacterButton />
       </nav>
       <small className={styles.version} aria-label={`Versión ${version}`}>v{version}</small>

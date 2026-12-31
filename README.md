@@ -1,8 +1,12 @@
 ﻿# Historical Bar
 
-La fase 2 incorpora una API NestJS al prototipo de Next.js. Los personajes y retratos siguen en IndexedDB y el chat sigue siendo simulado. La interfaz todavía no consume la API.
+El menú ofrece José de San Martín y Lionel Messi. Next.js consume el catálogo y el chat de NestJS. Las respuestas son pregrabadas y el historial dura mientras la sala esté abierta. Gemini y RAG quedan para otras entregas del [plan de fase 2](docs/development/backend-llm-plan.md).
 
-El [plan de fase 2](docs/development/backend-llm-plan.md) prev? acceso an?nimo, conversaciones con Jos? de San Mart?n y Lionel Messi, Gemini con modo simulado sin clave, historial local por personaje y control de consumo. PostgreSQL, Prisma, pgvector y RAG quedan para una etapa posterior.
+## Preparar los retratos
+
+En la sala, abrí los ajustes y elegí **Editar personaje → Configurar rostro**. Confirmá los puntos en el editor y usá **Guardar y abrir conversación**. Cada navegador guarda solo los ajustes visuales en localStorage. **Restablecer original** elimina esa personalización. Los personajes antiguos en IndexedDB se conservan fuera del selector.
+
+Con `pnpm dev`, después de confirmar el rostro, **Exportar configuración JSON** descarga el rig. Para compartirlo, reemplazá el archivo del mismo nombre en `frontend/src/features/characters/presets/`, verificá el resultado sin personalizaciones y volvé a compilar. Las fotos están en `frontend/public/assets/images/default-characters/`. Mientras falten los puntos, la sala muestra la escena base.
 
 ## Arranque local
 
@@ -13,7 +17,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Abrí [el menú](http://localhost:3000) y [el estado de la API](http://localhost:3001/health). Ambos procesos recargan cambios. Ctrl+C detiene los dos. Mantené el mismo origen del frontend para acceder a tus personajes guardados.
+Abrí [el menú](http://localhost:3000) y [el estado de la API](http://localhost:3001/health). Ambos procesos recargan cambios. Ctrl+C detiene los dos. Mantené el mismo origen del frontend para acceder a tus ajustes guardados.
 
 | Comando desde la raíz | Acción |
 | --- | --- |
@@ -35,14 +39,12 @@ Los valores predeterminados permiten arrancar sin archivos de entorno. Para camb
 | backend/.env | FRONTEND_ORIGIN | http://localhost:3000 |
 | frontend/.env.local | NEXT_PUBLIC_API_URL | http://localhost:3001 |
 
-FRONTEND_ORIGIN es el origen permitido por CORS, sin barra final. NEXT_PUBLIC_API_URL queda reservada para la futura integración y es pública. Nunca guardes secretos en variables NEXT_PUBLIC_. Para usar otro puerto web ejecutá `pnpm --filter ./frontend dev --port 3100` y actualizá FRONTEND_ORIGIN antes de iniciar la API por separado.
+FRONTEND_ORIGIN es el origen permitido por CORS, sin barra final. NEXT_PUBLIC_API_URL indica la URL de la API y es pública. Nunca guardes secretos en variables NEXT_PUBLIC_. Para usar otro puerto web ejecutá `pnpm --filter ./frontend dev --port 3100` y actualizá FRONTEND_ORIGIN antes de iniciar la API por separado.
 
 ## Organización
 
 pnpm workspaces administra frontend/ y backend/ con un único pnpm-lock.yaml. Para agregar una dependencia usá `pnpm --filter ./backend add nombre` o `pnpm --filter ./frontend add nombre`.
 
-- **frontend/** contiene las rutas /, /characters/new, /characters/new?edit=id y /chat/[characterId], los recursos locales en public/assets/ y las pruebas. Ejecutá las herramientas visuales opcionales desde esa carpeta.
+- **frontend/** contiene las rutas /, /characters/new?edit=id y /chat/[characterId], los recursos locales en public/assets/ y las pruebas. Ejecutá las herramientas visuales opcionales desde esa carpeta.
 - **backend/** contiene la API. [Arquitectura y despliegue](docs/development/backend.md).
 - **docs/** conserva [las referencias](docs/references/), [la procedencia de los recursos](docs/development/main-menu-assets.md) y [la guía del prototipo](docs/development/puppet-prototype-delivery.md). Las rutas de código de las guías de frontend anteriores son relativas a frontend/.
-
-El editor de retratos se abre dentro del creador de personajes. Consult? la [gu?a de desarrollo](AGENTS.md), la [visi?n del proyecto](docs/project/vision.md) y las [pruebas y capturas del prototipo](docs/development/photo-puppet-chat-pr.md).
