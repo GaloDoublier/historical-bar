@@ -1,0 +1,28 @@
+{
+  "name": "@historical-bar/backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "nest start --watch",
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "test": "pnpm build && node --test tests/*.test.mjs",
+    "lint": "eslint src --max-warnings=0",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/core": "^11",
+    "@nestjs/common": "^11",
+    "@nestjs/platform-express": "^11",
+    "@nestjs/config": "^4",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11",
+    "@types/node": "^22",
+    "typescript": "^5",
+    "eslint": "^9",
+    "typescript-eslint": "^8"
+  }
+}

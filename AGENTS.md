@@ -4,23 +4,24 @@ Historical Bar (Secluded Bar) is a game-like conversational app set in a quiet b
 
 ## Active planning context — 2026-12-29 (phase 2)
 
-The next implementation phase is the [backend and Gemini integration plan](docs/development/backend-llm-plan.md), which must be read FIRST for backend work. The current update is documentation only: do not implement backend, modify frontend, add dependencies or configure credentials unless separately requested.
+Read the [backend and Gemini integration plan](docs/development/backend-llm-plan.md) FIRST for backend work. The NestJS foundation exposes GET /health. The frontend still uses mock chat. Implement additional features or configure credentials only when requested.
 
 The approved phase 2 scope is anonymous access, two predefined characters (José de San Martín and Lionel Messi), static server-side prompts, real Gemini locally, temporary mock mode without a key, localStorage chat history per character, and basic global consumption control. Do not implement authentication, database, uploads, embeddings or RAG in phase 2. PostgreSQL + Prisma + pgvector is the agreed future persistence architecture; the public portfolio demo must eventually use real AI and RAG after abuse protection is verified.
 
 A1/A1.5 frontend documents are historical or feature-specific guidance, not an active redesign task. Read the existing source before implementing the next phase. Do not treat the earlier exclusion of backend/LLM in A1 as a permanent restriction.
 
 ## Stack and structure
-- Next.js App Router, React, strict TypeScript, Tailwind CSS, ESLint and npm. Use src/ and @/*; keep route files thin.
+- Use pnpm workspaces from the root. See [setup](README.md) and [backend architecture](docs/development/backend.md). NestJS modules live in backend/src/. Frontend src/ and public/ paths are relative to frontend/.
+- Next.js App Router, React, strict TypeScript, Tailwind CSS, ESLint and pnpm. Use src/ and @/*; keep route files thin.
 - Existing features: src/features/characters/, src/features/puppet/, src/features/chat/. Shared primitives in src/components/ui/ when useful. Prefer server components except actual browser interaction.
 - Preserve local IndexedDB Blob + PuppetRigV1, validRig/rigErrors, expressions, editor history and renderer. UI refactor must not change saved data format, CPU image algorithms or identity. Keep the editor as a modal inside character creation.
 - Keep reference images in docs/references/; production assets in public/assets/. Use original, properly licensed high-quality assets. Do not copy game assets or exact proprietary UI. Scope new CSS to menu/creator including modal; styles shared with chat require regression checks.
-- Existing frontend sources are metadata-only. Phase 2 will add NestJS and Gemini only as specified; no secrets in the client or Git, accounts, remote uploads, Prisma implementation, embeddings or RAG yet.
+- Existing frontend sources are metadata-only. Phase 2 will integrate Gemini only as specified; no secrets in the client or Git, accounts, remote uploads, Prisma implementation, embeddings or RAG yet.
 
 ## Context and working method
 The application-local docs are the actionable source. [Context provenance](docs/development/context-import.md) explains the previous static import; no second checkout or access to a private repository is required. [Product vision](docs/project/vision.md) defines the long-term goals. [Frontend implementation plan](docs/development/frontend-implementation-plan.md) records historical milestones.
 
-Work in small verifiable steps. Check the baseline and verify the behavior relevant to the authorized task; avoid regressions in existing features. For documentation-only updates, verify the diff is restricted to context files. For implementation changes, run npm test, npm run lint, npm run typecheck, npm run build and relevant browser smoke checks. Report actual checks and limitations. Do not publish/push without user authorization.
+Work in small verifiable steps. Check the baseline and verify the behavior relevant to the authorized task; avoid regressions in existing features. For documentation-only updates, verify the diff is restricted to context files. For implementation changes, run pnpm test, pnpm lint, pnpm typecheck, pnpm build and relevant browser smoke checks. Report actual checks and limitations. Do not publish/push without user authorization.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

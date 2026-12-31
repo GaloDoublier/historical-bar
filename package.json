@@ -2,31 +2,20 @@
   "name": "historical-bar",
   "version": "1.0.0",
   "private": true,
-  "scripts": {
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint . --max-warnings=0",
-    "typecheck": "next typegen && tsc --noEmit"
-  },
   "engines": {
-    "node": ">=20.9.0",
-    "npm": ">=10"
+    "node": ">=22.18.0",
+    "pnpm": "10.x"
   },
-  "dependencies": {
-    "next": "16.4.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+  "scripts": {
+    "dev": "concurrently -k -n web,api \"pnpm --filter ./frontend dev\" \"pnpm --filter ./backend dev\"",
+    "start": "concurrently -k -n web,api \"pnpm --filter ./frontend start\" \"pnpm --filter ./backend start\"",
+    "test": "pnpm -r run test",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.1",
-    "tailwindcss": "^4",
-    "typescript": "^5"
-  }
+    "concurrently": "^9"
+  },
+  "packageManager": "pnpm@10.28.1"
 }

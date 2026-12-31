@@ -16,7 +16,7 @@ for(const name of ["rig","expressions","face-renderer","renderer"]) {
 const {preparePuppet}=await import(pathToFileURL(`${process.cwd()}/test-results/renderer.mjs`));
 const {newRig}=await import(pathToFileURL(`${process.cwd()}/test-results/rig.mjs`));
 {
-  const image=await loadImage("docs/references/bar-scene/example-02-rustic-bar/06_listening_front.jpeg");
+  const image=await loadImage("../docs/references/bar-scene/example-02-rustic-bar/06_listening_front.jpeg");
   const rig={...newRig(image.width,image.height),crop:{x:.5,y:.25,width:.25,height:.5}};
   const prepared=preparePuppet(image,rig),actual=createCanvas(prepared.width,prepared.height);
   prepared.draw(actual,0);
@@ -26,9 +26,9 @@ const {newRig}=await import(pathToFileURL(`${process.cwd()}/test-results/rig.mjs
   console.log("face crop: neutral render matches the selected source pixels exactly");
 }
 const cases=[
-  {name:"white-beard",file:"docs/references/puppet/REF-U01-retrato-linea-boca.png",points:[[.389,.394],[.465,.412],[.53,.395],[.613,.35],[.66,.53],[.64,.70],[.57,.81],[.48,.84],[.4,.75],[.385,.55]]},
-  {name:"short-beard",file:"docs/references/puppet/REF-U03-zona-mandibula-seleccionada.png",points:[[.166,.352],[.25,.358],[.32,.331],[.40,.36],[.54,.365],[.59,.341],[.78,.326],[.81,.63],[.72,.83],[.57,.90],[.35,.86],[.19,.72]]},
-  {name:"clean-portrait",file:"docs/references/bar-scene/example-02-rustic-bar/06_listening_front.jpeg",points:[[.665,.389],[.69,.393],[.717,.386],[.731,.416],[.735,.45],[.71,.48],[.675,.487],[.647,.464],[.64,.435],[.651,.408]]}
+  {name:"white-beard",file:"../docs/references/puppet/REF-U01-retrato-linea-boca.png",points:[[.389,.394],[.465,.412],[.53,.395],[.613,.35],[.66,.53],[.64,.70],[.57,.81],[.48,.84],[.4,.75],[.385,.55]]},
+  {name:"short-beard",file:"../docs/references/puppet/REF-U03-zona-mandibula-seleccionada.png",points:[[.166,.352],[.25,.358],[.32,.331],[.40,.36],[.54,.365],[.59,.341],[.78,.326],[.81,.63],[.72,.83],[.57,.90],[.35,.86],[.19,.72]]},
+  {name:"clean-portrait",file:"../docs/references/bar-scene/example-02-rustic-bar/06_listening_front.jpeg",points:[[.665,.389],[.69,.393],[.717,.386],[.731,.416],[.735,.45],[.71,.48],[.675,.487],[.647,.464],[.64,.435],[.651,.408]]}
 ];
 for(const item of cases) {
   const image=await loadImage(item.file);
@@ -52,7 +52,7 @@ for(const item of cases) {
 
 // Facial QA uses explicit manual regions only in this test fixture.
 {
- const image=await loadImage("docs/references/bar-scene/example-02-rustic-bar/06_listening_front.jpeg");
+ const image=await loadImage("../docs/references/bar-scene/example-02-rustic-bar/06_listening_front.jpeg");
  const box=(x,y,w,h)=>[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
  const rig={version:1,portrait:{width:image.width,height:image.height},regions:{jaw:[],leftEye:box(.647,.262,.043,.023),rightEye:box(.716,.259,.044,.025),leftBrow:box(.640,.232,.052,.025),rightBrow:box(.713,.225,.056,.027)},pivot:{x:.5,y:.5},travel:.01,rotation:0,lipPoints:3};
  const render=preparePuppet(image,rig),frame=createCanvas(render.width,render.height),sheet=createCanvas(1000,360),ctx=sheet.getContext("2d");
