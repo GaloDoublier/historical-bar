@@ -1,6 +1,6 @@
 # Implementation plan — Historical Bar frontend (A1)
 
-**Status (2026-12-23):** historical prototype milestones below. Menu, creator/editor and provisional chat exist in historical-bar. Prior bootstrap and puppet prompts are NOT active. Current task: **A1.5 — visual/UX redesign of menu, selector and creator/editor only.** Read [frontend visual redesign](frontend-visual-redesign.md). Preserve existing functionality, test and review screenshots. The conversation room, body sprites, backend, LLM and RAG are deferred.
+**Status (2026-12-29):** frontend V1 is merged in main (PR #3). This is the historical A1 plan, not the next implementation task. The approved next phase is [backend/Gemini integration](backend-llm-plan.md). The A1.5 redesign spec remains a reference for that earlier scope; do not re-run it as part of backend work. The exclusion of backend/LLM/RAG below applies only to A1.
 
 ## Milestone 0 — Bootstrap and context handoff
 1. Create **a separate implementation repository** for Historical Bar, following ADR-002.

@@ -1,6 +1,6 @@
 # Creación de personaje — Historical Bar
 
-**Estado (2026-12-23):** formulario, persistencia local y editor manual de rostro ya implementados en historical-bar. Rediseño A1.5 pendiente. Leer primero la [especificación de rediseño](../development/frontend-visual-redesign.md), que define la UX, jerarquía, recorrido guiado, responsive y criterios de aceptación. No rehacer la funcionalidad ni ejecutar el plan de prototipo anterior.
+**Estado (2026-12-29):** frontend V1 integrado. Especificación del creador/editor del prototipo A1/A1.5; no rehacer en fase 2. En la [fase Gemini](../development/backend-llm-plan.md) la IA real sólo funciona con los dos personajes precargados. Conservar el creador, los rigs y registros existentes; creación con IA y fuentes para RAG se postergan.
 
 ## Objetivo y flujo
 Crear o editar un personaje histórico mediante nombre, foto frontal preparada con puppet y fuentes bibliográficas opcionales. Formulario simple con preview del retrato, no del cuerpo. Mantener /characters/new y ?edit=...; nombre y foto requeridos, rig válido confirmado requerido para guardar. Al cargar foto válida abrir el modal integrado; confirmar regresa al formulario con preview. Fuentes opcionales, guardar y abrir /chat/[characterId] usando el flujo actual. La edición conserva el ID. Mostrar estados, validaciones y errores donde ayudan.
@@ -23,4 +23,4 @@ No añadir campos de personalidad, prompts, voz, cuerpo, fondo, cuenta, selecci�
 ## Criterios
 - Crear, configurar, probar, cancelar, guardar, cargar y editar personaje funcionan como antes o mejor; foto y rig persisten tras recargar. CTA claro con requisitos, error y guardando.
 - Formulario, preview y modal ordenados, responsive y accesibles. Ningún control existente esencial desaparece. Probar cinco regiones y preview, fuentes y estados vacíos/error.
-- Leer y ejecutar la lista de aceptación A1.5; mantener contrato con la sala existente. Sin backend, LLM, RAG, ni cambios en sala de conversación.
+- Leer y ejecutar la lista de aceptación A1.5; mantener contrato con la sala existente. Estos criterios corresponden al alcance A1/A1.5; la fase Gemini se rige por su propio plan.

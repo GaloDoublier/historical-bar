@@ -1,6 +1,6 @@
 # Historical Bar — Rediseño visual del menú y creador (A1.5)
 
-**Fecha:** 2026-12-23 · **Estado:** dirección artística y alcance aprobados; implementación pendiente. Los valores concretos de layout, tipografía y tiempos son una propuesta de diseño para ejecutar y ajustar tras inspección visual, no una maqueta final aprobada.
+**Fecha:** 2026-12-23 · **Estado:** especificación histórica A1.5. Frontend V1 integrado en main (PR #3); no asumir que cada detalle de esta propuesta fue implementado. La siguiente fase se rige por [backend y Gemini](backend-llm-plan.md). No reactivar este rediseño como parte de la integración. Los valores concretos de layout, tipografía y tiempos son una propuesta de diseño para ejecutar y ajustar tras inspección visual, no una maqueta final aprobada.
 
 ## 1. Encargo y límites
 
