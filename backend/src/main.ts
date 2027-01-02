@@ -12,7 +12,11 @@ async function bootstrap() {
   app.enableCors({
     origin: config.get("FRONTEND_ORIGIN", "http://localhost:3000"),
   });
-  await app.listen(port);
+  if (process.env.GEMINI_API_KEY?.trim()) {
+    await app.listen(port, "127.0.0.1");
+  } else {
+    await app.listen(port);
+  }
 }
 
 void bootstrap();

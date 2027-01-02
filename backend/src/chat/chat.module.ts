@@ -1,19 +1,40 @@
-import { Body, Controller, HttpCode, Module, Post } from "@nestjs/common";
+import { Body, Controller, HttpCode, Injectable, Ip, Module, Post } from "@nestjs/common";
+import { GeminiChatProvider } from "./gemini-chat.provider";
+import { ChatBudget } from "./chat-budget";
 import { CharactersModule, CharactersService } from "../characters/characters.module";
 import { parseChat } from "./chat-request";
 import { MockChatProvider } from "./mock-chat.provider";
 
-@Controller("chat")
-class ChatController {
-  constructor(private readonly characters: CharactersService, private readonly provider: MockChatProvider) {}
+@Injectable()
+class ChatService {
+  constructor(
+    private readonly characters: CharactersService,
+    private readonly mock: MockChatProvider,
+    private readonly gemini: GeminiChatProvider,
+  ) {}
 
-  @Post()
-  @HttpCode(200)
-  chat(@Body() body: unknown) {
+  async reply(body: unknown, client: string) {
     const request = parseChat(body);
-    return this.provider.reply(this.characters.resolve(request.characterId), request);
+    const character = this.characters.resolve(request.characterId);
+    return this.gemini.enabled
+      ? this.gemini.reply(character.systemPrompt, request, client)
+      : this.mock.reply(character, request);
   }
 }
 
-@Module({ imports: [CharactersModule], controllers: [ChatController], providers: [MockChatProvider] })
+@Controller("chat")
+class ChatController {
+  constructor(private readonly service: ChatService) {}
+
+  @Post()
+  @HttpCode(200)
+  chat(@Body() body: unknown, @Ip() client: string) {
+    return this.service.reply(body, client);
+  }
+}
+
+@Module({
+  imports: [CharactersModule], controllers: [ChatController],
+  providers: [ChatService, MockChatProvider, GeminiChatProvider, ChatBudget],
+})
 export class ChatModule {}
