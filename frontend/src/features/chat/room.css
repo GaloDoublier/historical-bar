@@ -10,7 +10,7 @@
 .tavern .stage:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0d0603ae,transparent 55%)}
 .tavern nav,.tavern form{display:flex;align-items:center;gap:1.5rem;position:absolute;left:5%;right:5%}
 .tavern nav{top:4%;z-index:2;color:#eed3a6}
-.tavern nav>a{margin-right:auto}
+.tavern nav{justify-content:flex-start}
 .tavern summary{list-style:none}
 .tavern summary:before{content:"⚙ ";font-size:19px}
 .tavern aside{background:#20150ff7;padding:22px;border:1px solid #89613c;box-shadow:0 18px 50px #0009;color:inherit;overflow:auto}
@@ -79,3 +79,34 @@
   .tavern .stage{top:83px}
   .tavern .dialogue header{height:calc(48px + var(--scene-height))}
 }
+
+.tavern .head canvas{transform-origin:50% 68%}
+.tavern .acting{display:grid;gap:8px;margin-block:12px}
+.tavern .acting fieldset{display:grid;gap:6px;min-width:0}
+.tavern .acting .choices{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tavern .acting button{background:#49301e;border:1px solid #785337;padding:5px;border-radius:4px}
+.tavern .acting button[aria-pressed=true]{border-color:#edc78c;color:#ffdc98}
+.tavern .acting :disabled{opacity:.7}
+.tavern .acting small{color:#edc78c}
+
+/* Keep the puppet visible on narrow screens. */
+.tavern aside{overscroll-behavior:contain}
+@media(max-aspect-ratio:6/5){
+ .tavern aside{position:fixed;inset:auto 5% 4dvh;width:auto;max-height:calc(94dvh - 114px - var(--scene-height) * .5)}
+}
+.tavern .acting .feedback{position:sticky;top:-22px;background:#20150f;padding:6px 0;z-index:1;display:grid;gap:5px}
+.tavern aside{scroll-padding-top:120px}
+
+.tavern .mode-notice{background:#2b190eea;border-left:3px solid #e7ae64;color:#ffebca;padding:9px 12px;font:14px/1.4 system-ui}
+.tavern .mode-notice strong{color:#ffcf8f}
+@media(max-height:540px){.tavern .mode-notice{font-size:12px;padding:4px 8px}}
+
+.tavern .clear-history{margin-left:auto;color:#f3d6ac;font:14px system-ui;padding:4px 0}
+.tavern .clear-history:disabled{opacity:.55;cursor:default!important}
+.tavern .clear-dialog{margin:auto;width:min(420px,90vw);padding:24px;color:#fff1d7;background:#25170f;border:1px solid #a57648;box-shadow:0 18px 55px #000a;font:16px/1.5 system-ui}
+.tavern .clear-dialog::backdrop{background:#090502bf}
+.tavern .clear-dialog h2{font-size:24px}
+.tavern .clear-dialog div{display:flex;justify-content:flex-end;gap:12px;margin-top:22px}
+.tavern .clear-dialog button{border:1px solid #a57648;padding:8px 12px}
+.tavern .clear-dialog button:last-child{background:#e5b574;color:#241207;font-weight:600}
+@media(max-width:420px){.tavern nav{gap:10px;font-size:14px}.tavern .clear-history{font-size:13px}}

@@ -1,3 +1,5 @@
+export type SpeechMotion = ReturnType<typeof createSpeechMotion>;
+
 // Web Speech supplies text offsets, not audio samples. Anchor the estimated
 // syllables to each reported word, or play the full score on voices without cues.
 export function createSpeechMotion(text: string, rate: number) {

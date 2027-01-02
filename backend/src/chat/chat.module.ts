@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Injectable, Ip, Module, Post } from "@nestjs/common";
+import { Body, Controller, Get, Header, HttpCode, Injectable, Ip, Module, Post } from "@nestjs/common";
 import { GeminiChatProvider } from "./gemini-chat.provider";
 import { ChatBudget } from "./chat-budget";
 import { CharactersModule, CharactersService } from "../characters/characters.module";
@@ -13,6 +13,10 @@ class ChatService {
     private readonly gemini: GeminiChatProvider,
   ) {}
 
+  mode() {
+    return { mode: this.gemini.enabled ? "gemini" : "mock" };
+  }
+
   async reply(body: unknown, client: string) {
     const request = parseChat(body);
     const character = this.characters.resolve(request.characterId);
@@ -25,6 +29,12 @@ class ChatService {
 @Controller("chat")
 class ChatController {
   constructor(private readonly service: ChatService) {}
+
+  @Get("mode")
+  @Header("Cache-Control", "no-store")
+  mode() {
+    return this.service.mode();
+  }
 
   @Post()
   @HttpCode(200)

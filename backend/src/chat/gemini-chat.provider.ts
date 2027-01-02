@@ -1,3 +1,5 @@
+import { actingPrompt } from "../characters/prompts/global.prompt";
+import { dialogue } from "./dialogue";
 import { GoogleGenAI } from "@google/genai";
 import {
   BadGatewayException, GatewayTimeoutException, HttpException, Injectable, Logger,
@@ -28,6 +30,7 @@ export class GeminiChatProvider {
       content: [{ type: "text" as const, text: turn.content }],
     }));
     // Conservative UTF-8 estimate including framing, reconciled after generation.
+    systemPrompt+=actingPrompt(request.emotion);
     const estimate = Buffer.byteLength(systemPrompt + JSON.stringify(input)) + 256;
     const reservation = this.budget.reserve(client, estimate);
     const start = Date.now();
@@ -43,11 +46,11 @@ export class GeminiChatProvider {
       thoughts = result.usage?.total_thought_tokens;
       total = result.usage?.total_tokens;
       status = result.status ?? "unknown";
-      const reply = result.output_text?.trim();
-      if (status !== "completed" || !reply) {
+      const parsed = dialogue(result.output_text??"");
+      if (status !== "completed" || !parsed.reply) {
         throw new BadGatewayException("Gemini no devolvió una respuesta completa");
       }
-      return { characterId, reply, mode: "gemini" };
+      return { characterId, ...parsed, mode: "gemini" };
     } catch (error) {
       if (error instanceof BadGatewayException) throw error;
       const code = error instanceof Error && "status" in error ? error.status : undefined;

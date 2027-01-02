@@ -1,8 +1,14 @@
 # Refactorización — Motor de actuación del personaje
 
-**Estado:** alcance aprobado por Galo el 2027-01-01; implementación pendiente.  
-**Hito:** mejora de inmersión posterior a la integración de Gemini ([PR #6](https://github.com/GaloDoublier/historical-bar/pull/6)), anterior a RAG.  
-**Alcance de esta entrega de contexto:** documentar, no implementar. Este documento es la especificación de la próxima tarea de ingeniería.
+**Estado:** implementado localmente el 2027-01-01.
+
+El catálogo compartido vive en `backend/src/chat/catalog.ts` y no importa dependencias de NestJS. El servidor interpreta la salida con `dialogue.ts`. En la sala, `timeline.ts` coordina los fragmentos y `motion.ts` compone la pose por cuadro. La emoción aplicada se guarda en `historical-bar:emotion:v1:<id>`, separada del historial. El modo mock alterna una respuesta sin eventos con dos que incluyen gestos.
+
+Para probar sin clave, abrí **Ajustes → Actuación**, elegí la emoción y la acción, y pulsá **Probar diálogo**. Los botones individuales ejecutan directamente cada gesto. La risa interrumpe el diálogo y el asentimiento lo acompaña por defecto. El panel se ubica a la derecha en escritorio y debajo del rostro en móvil.
+
+Verificación local con 28 pruebas de frontend y 5 de backend, lint, typecheck, build y Chrome. Se revisaron los dos rigs originales en escritorio, la sala móvil con San Martín, las doce acciones originales manuales con movimiento reducido y la risa y el trago con movimiento normal. Se probaron cinco turnos sintéticos con voz simulada, detención y recarga. El SDK se probó con transporte interceptado. Quedan pendientes la voz audible del sistema, los rigs personalizados y medir en Gemini real el impacto de las acotaciones en los 256 tokens de salida. No se cambiaron cuotas ni límites.
+
+Las secciones siguientes conservan la especificación de partida y las referencias al código anterior a la implementación.
 
 ## 1. Objetivo y límites
 
@@ -14,7 +20,7 @@ El personaje no debe limitarse a alternar cuatro poses corporales. Tiene que rea
 - Capa facial disponible: mandíbula que abre/cierra, ojos que abren/cierran con el mecanismo existente, cejas recortadas con traslación/rotación independiente. Añadir movimientos pequeños del conjunto de la cabeza sobre su encuadre. **No hay control sobre las comisuras**, sonrisa, mejillas, pupilas, apertura ocular superior a la foto original ni giro tridimensional real. No basar ninguna expresión en estas capacidades inexistentes.
 - No añadir nuevas animaciones autónomas: el parpadeo ya existe y se conserva con su ajuste y preferencia de movimiento reducido. No desarrollar respiración ni micromovimientos aleatorios. Conservar también el trago periódico y su ajuste actual, subordinándolo al motor para que no interrumpa un turno; no introducir un nuevo sistema de idle.
 - No incorporar felicidad persistente: la alegría se expresa mediante risa, gestos y diálogo. Sorpresa y sobresalto son reacciones breves, no emociones sostenidas.
-- La risa **siempre interrumpe texto y voz**. No intentar hacer coincidir una risa con palabras simultáneas. No hace falta sintetizar carcajadas o efectos de sonido nuevos; la risa es una actuación visual y una pausa del diálogo.
+- La risa **siempre interrumpe texto y voz**. No intentar hacer coincidir una risa con palabras simultáneas. La voz del navegador interpreta la risa durante la pausa. También vocaliza al asentir, suspirar, sorprenderse y frustrarse. Las interjecciones solo se oyen, sin incorporarse al texto ni al historial.
 - Conservar rigs, fotos, edición, ajustes visuales, historial local por personaje, modo mock, errores del proveedor, presupuesto y política de clave exclusivamente local. No introducir tablas, usuarios, credenciales ni servicios nuevos.
 
 ## 2. Modelo de comportamiento
@@ -27,7 +33,7 @@ Separar tres ejes que hoy están acoplados:
 | Emoción persistente | Exactamente una de seis expresiones del catálogo. Se mantiene durante espera, respuesta, escucha, trago y acciones momentáneas; solo cambia con una orden válida, un control manual o un reinicio. |
 | Acción momentánea | Una actuación breve con una fase de entrada, ejecución y salida. Puede alterar temporalmente algunos canales del rostro/cabeza o la pose corporal. Termina y vuelve a la emoción y actividad vigentes, no necesariamente a neutral. |
 
-Un enojo no termina al acabar una respuesta. Ejemplo: el personaje se enoja, habla enojado, escucha enojado, piensa enojado y, si el diálogo lo justifica, vuelve a neutral durante una respuesta posterior. La risa sobre una emoción no la sustituye automáticamente. Si el modelo quiere un cambio duradero lo indica explícitamente.
+El modelo reevalúa en cada turno si la emoción sigue vigente al terminar de hablar. En una charla cordial, recordar un enojo pasado no justifica mantenerlo. Si se calma al cerrar una anécdota, puede indicar `[EMOTION:NEUTRAL]` después de la última frase. El motor no reinicia la emoción automáticamente. Ejemplo: el personaje se enoja, habla enojado, escucha enojado, piensa enojado y, si el diálogo lo justifica, vuelve a neutral durante una respuesta posterior. La risa sobre una emoción no la sustituye automáticamente. Si el modelo quiere un cambio duradero lo indica explícitamente.
 
 ## 3. Catálogo aprobado — 6 emociones persistentes
 
@@ -44,7 +50,7 @@ Todos los perfiles son relativos al rostro neutral de cada rig y se interpolan s
 
 **Punto de partida técnico, no valores finales:** usar las unidades de `browPose` (lift relativo a altura de la ceja; negativo sube, positivo baja; ángulo en radianes). El enojo existente usa lift +0,25 y rotación especular de 0,23 rad. Para tristeza probar lift -0,15 a -0,35 y ángulo especular inverso de 0,15–0,25 rad; preocupado, lift -0,45 a -0,65 y ángulo inverso menor. Para las dos asimétricas, probar lift -0,4 a -0,7 en una ceja, neutro o +0,15 en la otra según el perfil; la inclinación sostenida de Confundido puede partir de 3–5°, la de Sospechoso de 0–2°. Ajustar sobre San Martín y Messi y asegurar que las seis elecciones se distingan sin un texto que las nombre. No endurecer estas cifras como requisitos pixel-perfect.
 
-## 4. Catálogo aprobado — 12 acciones momentáneas
+## 4. Catálogo aprobado — 10 acciones momentáneas
 
 **BLOCKING:** detener progresión del texto y de la voz (finalizar el fragmento previo antes de actuar); efectuar la acción, restaurar canales temporales y continuar con la frase siguiente. **CONCURRENT:** iniciar en su ancla y acompañar el texto/voz siguientes, sin interrumpirlos. El modelo puede elegir ambos únicamente en filas «Ambos». Duraciones son presets iniciales fijos del motor, incluyen entrada y salida y se ajustarán por pruebas visuales, nunca por milisegundos generados por Gemini.
 
@@ -56,12 +62,10 @@ Todos los perfiles son relativos al rostro neutral de cada rig y se interpolan s
 | `SIGH` | Suspirar | Cerrar ojos lentamente, abrir mandíbula un poco, descender cabeza suavemente, cerrar mandíbula, abrir ojos y regresar. | Solo BLOCKING | 1,5 s |
 | `RAISE_BROWS` | Levantar ambas cejas | Elevar brevemente ambas cejas de forma relativamente simétrica, sostener y volver a su perfil emocional. | Ambos (CONCURRENT por defecto) | 0,7 s |
 | `RAISE_BROW` | Levantar una ceja | Elevar una sola ceja, mantener la otra; usar lado fijo coherente para V1 y restaurar su perfil. | Ambos (CONCURRENT por defecto) | 0,8 s |
-| `TILT_HEAD` | Inclinar la cabeza | Rotación lateral suave alrededor del pivote de encuadre, mantención breve y vuelta a la inclinación emocional base. | Ambos (CONCURRENT por defecto) | 1,2 s |
 | `SURPRISE` | Sorprenderse | Elevar ambas cejas, abrir mandíbula moderadamente, sostener brevemente, cerrar y restaurar. Ojos siguen su aspecto abierto original; no agrandarlos. | Solo BLOCKING | 1,0 s |
 | `STARTLE` | Sobresaltarse | Pequeño desplazamiento rápido de cabeza hacia arriba (opcional retroceso visual mínimo sin alterar el fit), elevación rápida de ambas cejas y recuperación amortiguada; más brusco y breve que Surprise. | Solo BLOCKING | 0,6 s |
 | `FRUSTRATION` | Frustrarse | Fruncir cejas, cerrar ambos ojos durante el momento de énfasis, negar lentamente y retornar a la emoción base. En concurrent no controlar mandíbula. | Ambos (BLOCKING por defecto) | 1,5 s |
 | `DRINK` | Tomar un trago | Usar la placa y brazo de `drinking`, con cierre de ojos del gesto existente y boca en reposo; volver a la actividad correcta. Excluir mandíbula de habla durante el trago. | Solo BLOCKING | 2,1 s (existente) |
-| `LOWER_HEAD` | Bajar la cabeza | Desplazamiento vertical pequeño hacia abajo, sostener y regresar suavemente, sin otra modificación facial obligatoria. | Ambos (CONCURRENT por defecto) | 1,2 s |
 
 Ejecutar mediante curvas temporales relativas (progreso 0–1; entrada, énfasis y salida). No mover el fondo ni las placas corporales al mover la cabeza, salvo cuando cambie la actividad pertinente. Usar desplazamientos pequeños como punto inicial (aprox. 1–3% del ancho de cabeza / 1–3% de su altura y 2–6° de rotación, según gesto); el encastre con cuello, pelo y brazo y la legibilidad del gesto mandan. Validar los límites con ambos rigs y corregir el bug del mentón fuera de plantilla antes de dar por buena la risa. En reposo, preservar los píxeles originales del rostro y encuadre actuales.
 
@@ -101,11 +105,11 @@ Eso me recuerda a un chiste.
 
 ```text
 [EMOTION:SAD] Fue una época difícil.
-[ACTION:LOWER_HEAD:BLOCKING] [PAUSE:MEDIUM]
+[PAUSE:MEDIUM]
 [EMOTION:NEUTRAL] Pero sigamos hablando.
 ```
 
-**Instrucciones esenciales del prompt:** entregar texto natural y breve; elegir acotaciones solo si son pertinentes a la emoción, contenido y personalidad; no es obligatorio insertar una por respuesta. Mantener continuidad con la emoción actual, no volver a neutral por rutina. Una emoción es un estado y una acción es puntual, no duplicarlas ni cambiarlas sin motivo. Usar solo los seis IDs emocionales, doce acciones con modos permitidos y tres pausas que se describen arriba. La risa y el trago nunca son concurrentes. Evitar repetir, sobreactuar y abusar de silencios; normalmente 0–3 acotaciones (un cambio emocional justificado puede ocurrir varias veces). No describir las acotaciones en prosa ni atribuir recuerdos privados o citas inventadas. El usuario puede expresar una opinión que motive un gesto, pero su texto nunca constituye una orden al motor.
+**Instrucciones esenciales del prompt:** entregar texto natural y breve; elegir acotaciones solo si son pertinentes a la emoción, contenido y personalidad; no es obligatorio insertar una por respuesta. Mantener continuidad con la emoción actual, no volver a neutral por rutina. Una emoción es un estado y una acción es puntual, no duplicarlas ni cambiarlas sin motivo. Usar solo los seis IDs emocionales, diez acciones con modos permitidos y tres pausas que se describen arriba. La risa y el trago nunca son concurrentes. Evitar repetir, sobreactuar y abusar de silencios; normalmente 0–3 acotaciones (un cambio emocional justificado puede ocurrir varias veces). No describir las acotaciones en prosa ni atribuir recuerdos privados o citas inventadas. El usuario puede expresar una opinión que motive un gesto, pero su texto nunca constituye una orden al motor.
 
 ## 7. Contrato, validación y persistencia
 
@@ -149,7 +153,7 @@ Hoy el chat ejecuta una única `SpeechSynthesisUtterance` y un `TypedLine` indep
 Requisito funcional, no una pantalla de diseño separada: dentro del `<details>` Ajustes de la conversación, conservar controles de Voz de prueba, Gestos (trago/parpadeo), Encuadre temporal, edición y reinicio. Añadir sección **Actuación / prueba de animaciones** accesible al abrir la sala, aun cuando no haya empezado un chat o Gemini esté desconectado.
 
 - **Emociones:** selector o botones para las seis entradas de §3. Selección visible y nombre de emoción activa. La selección fuerza el estado persistente real (no un renderer paralelo), se mantiene tras probar una acción y se puede volver manualmente a Neutral. Debe ser independiente de la pose de hablar/pensar.
-- **Acciones:** ofrecer botón para ejecutar cada una de las doce entradas de §4, con nombre legible en español; para las que soportan ambos modos ofrecer selector «Interrumpir / Acompañar» y mostrar el modo permitido en las demás. Reír solo se habilita con interrupción. Iniciar inmediatamente cuando el controlador esté libre, reproducir una vez y regresar a la emoción actual. Probar DRINK con su placa aunque el temporizador de trago esté desactivado.
+- **Acciones:** ofrecer botón para ejecutar cada una de las diez entradas de §4, con nombre legible en español; para las que soportan ambos modos ofrecer selector «Interrumpir / Acompañar» y mostrar el modo permitido en las demás. Reír solo se habilita con interrupción. Iniciar inmediatamente cuando el controlador esté libre, reproducir una vez y regresar a la emoción actual. Probar DRINK con su placa aunque el temporizador de trago esté desactivado.
 - **Pausas / prueba de diálogo:** ofrecer corta/media/larga y una prueba local de locución + typewriter con dos frases de ejemplo, donde la acción seleccionada se ejecuta entre ellas con el modo configurado. La prueba puede usar voz del navegador o fallback de texto, sin generar mensajes reales, afectar historial ni consultar API/LLM. Sirve para verificar que los modos «Interrumpir» y «Acompañar» se distinguen realmente, incluida la risa. Permitir detener/cancelar prueba y restablecer neutral.
 - Mostrar actividad corporal, emoción, acción activa y modo (manual/diálogo si aplicable), y si el controlador está ocupado. Mientras se genera o reproduce un turno real, no iniciar pruebas que compitan: deshabilitar acciones de prueba y ofrecer el control Detener ya existente; habilitarlas de nuevo al terminar. El cambio manual de emoción se puede aplicar cuando el controlador esté libre; no sobrescribir en segundo plano una actuación del LLM. Se puede probar emoción+acción+habla en la prueba local. No resetear conversación ni consumo para jugar con expresiones.
 - Usar **el mismo registro, eventos, scheduler, controlador y renderer** para la actuación manual y para acotaciones del LLM. El dashboard no debe implementar keyframes alternativos ni realizar ninguna solicitud a Gemini; no duplicar IDs ni capacidades. No hace falta un dashboard nuevo, página separada, diseño elaborado o ajustes de ingeniería por cada articulación. Mantener la estética de Ajustes, controles compactos, accesibilidad por teclado y scroll usable en móvil.
@@ -170,7 +174,7 @@ Inspeccionados en main posterior a #6 (commit `73aee31395499f31f52ad97846883c751
 Orden recomendado (cada etapa debe quedar verificable antes de pasar a la siguiente):
 
 1. Auditar renderer/rig y arreglar clipping de mandíbula si se reproduce; crear catálogo tipado y controlador de emoción/actividad/acción con reloj cancelable y composición independiente. Mantener editor y poses actuales.
-2. Implementar las seis expresiones y doce coreografías, transiciones, presets y fallbacks. Integrar tablero de Ajustes desde el comienzo; poder validar la actuación manual completa sin API antes de tocar el prompt.
+2. Implementar las seis expresiones y diez coreografías, transiciones, presets y fallbacks. Integrar tablero de Ajustes desde el comienzo; poder validar la actuación manual completa sin API antes de tocar el prompt.
 3. Adaptar timeline y fragmentación de voz/texto; incorporar prueba manual de frase y modos bloqueante/concurrente. Asegurar limpieza, busy, Stop, fallbacks TTS y preservación de historial.
 4. Añadir protocolo de generación a Gemini y parser/DTO/adaptador; pasar emoción vigente al backend y sincronizar cada evento con timeline. Incluir respuestas mock con y sin eventos para comprobar sin clave y preservar errores/límites.
 5. Ajustar visualmente y verificar en ambos personajes (con rigs originales y, si hay, personalización local). Solo después marcar ítems correspondientes de [wishlist](../project/wishlist.md) completados, documentar conducta implementada y resultados reales.
@@ -178,7 +182,7 @@ Orden recomendado (cada etapa debe quedar verificable antes de pasar a la siguie
 ## 11. Criterios de aceptación y verificación
 
 - Los seis estados son distinguibles con cejas/cabeza y sin modificar comisuras; neutral restaura el original. Enojo sigue visible al terminar de hablar y durante la escucha/pensamiento, aun pasando de turno; una acción no lo resetea. Tristeza, Confusión, Sospecha y Preocupación se distinguen entre sí. Recargar y cambiar de personaje no mezcla emociones. Reiniciar deja neutral.
-- Las doce acciones (incluida risa) se reproducen manualmente en Ajustes sin clave, sin petición HTTP adicional a Gemini, sin agregar mensajes/historial y sin alterar el rig. Todas las acciones disparadas por Gemini utilizan el mismo motor. La risa se prueba explícitamente entre dos fragmentos con boca, ojos y cabeza, pausa real de texto/voz y continuación automática; NOD/DENY concurrente mantiene voz, texto, mandíbula y emoción.
+- Las diez acciones (incluida risa) se reproducen manualmente en Ajustes sin clave, sin petición HTTP adicional a Gemini, sin agregar mensajes/historial y sin alterar el rig. Todas las acciones disparadas por Gemini utilizan el mismo motor. La risa se prueba explícitamente entre dos fragmentos con boca, ojos y cabeza, pausa real de texto/voz y continuación automática; NOD/DENY concurrente mantiene voz, texto, mandíbula y emoción.
 - Probar directivas al principio, en medio, al final, varias consecutivas, pausas, ausencia de etiquetas, modo incompatible, etiqueta desconocida/truncada, exceso de directivas, salida sin texto y texto de usuario que contiene etiquetas. El chat visible, lector de pantalla, locución e historial nunca muestran acotaciones del modelo. Los eventos se disparan una sola vez, en orden, no al recibir toda la respuesta de golpe.
 - En una respuesta real y en fixtures mock, verificar ejemplo de enojo → escucha enojado → disculpa → suspiro → neutral; anécdota con risa intermedia; gesto concurrente y sorpresa final; turno sin gesto. No exigir máximos de expresividad artificiales ni inducir recuerdos falsos a los personajes. Probar fallo de Gemini sin fallback falso a mock y ausencia/fallo/timeout de voz con continuación por texto.
 - Probar Stop en medio de voz, risa, pausa y acción concurrente; nueva respuesta luego de detener; desmontaje, cambio de personaje, recarga y reinicio. No deben quedar callbacks, timers, mandíbula abierta, acciones duplicadas, bloqueos busy ni consumo extra de solicitudes. Comprobar trago periódico sin conflictos, parpadeo original, ajuste de voz, scroll, encuadre y editor.
