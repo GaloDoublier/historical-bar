@@ -2,6 +2,7 @@
 import { Dashboard } from "./dashboard";
 import { play } from "./timeline";
 import { actions,type DialogueEvent,type Emotion } from "./catalog";
+import type { SpeechMotion } from "./speech-motion";
 import type { Active } from "./motion";
 import { loadEmotion,saveEmotion } from "./history";
 import Link from "next/link";
@@ -48,7 +49,7 @@ function Table({character}:{character:Character}) {
   const [storageWarning,setStorageWarning]=useState("");
   const [input,setInput]=useState("");
   const [pose,setPose]=useState<Pose>("idle");
-  const [talking,setTalking]=useState(false);
+  const [speech,setSpeech]=useState<SpeechMotion>();
   const [voices,setVoices]=useState<SpeechSynthesisVoice[]>([]);
   const [voice,setVoice]=useState("");
   const selectedVoice=voices.find(v=>v.voiceURI===voice)??voices[0];
@@ -96,7 +97,7 @@ function Table({character}:{character:Character}) {
     setSource(null);
     setAction(null);
     setPose("idle");
-    setTalking(false);
+    setSpeech(undefined);
     reveal("");
   }
   function stop(){
@@ -109,7 +110,7 @@ function Table({character}:{character:Character}) {
   function perform(events:DialogueEvent[],controller:AbortController){
     const {pitch,rate,volume}=settings;
     void play(events,controller.signal,{
-      emotion:changeEmotion,action:setAction,reveal,speaking:setTalking,
+      emotion:changeEmotion,action:setAction,reveal,speaking:setSpeech,
       warning:()=>setNotice("No se pudo reproducir la voz. Probá con otra voz del navegador."),
     },{pitch,rate,volume,voice:selectedVoice??null},matchMedia("(prefers-reduced-motion: reduce)").matches)
       .finally(()=>{if(!controller.signal.aborted)finish();});
@@ -196,7 +197,7 @@ function Table({character}:{character:Character}) {
 
   const activity=action?.value==="DRINK"?"drinking":pose;
   return <main className="tavern">
-    <Scene character={character} pose={activity} acting={{emotion,action}} fit={settings} blink={settings.blink} talking={talking}/>
+    <Scene character={character} pose={activity} acting={{emotion,action}} fit={settings} blink={settings.blink} speechOpening={speech?.opening}/>
     <nav>
       <Link href="/">← Menú</Link>
 

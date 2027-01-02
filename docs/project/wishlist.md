@@ -4,7 +4,7 @@ Ideas, mejoras y bugs pendientes de Historical Bar. Esta lista no modifica el ro
 
 ## Bugs
 
-- [x] Corregir el bug de la mandíbula del puppet que sobresale de los límites de la plantilla del rostro. — Resuelto en la [refactorización de actuación](../development/conversation-performance.md).
+- [x] Recortar la mandíbula con la plantilla en reposo y permitir que el mentón ya recortado baje fuera de ella. Cubrir el hueco entre los labios aunque el contador guardado omita puntos.
 
 ## Mejoras e ideas
 

@@ -25,6 +25,18 @@ export function newRig(width: number, height: number): PuppetRigV1 {
 }
 
 export const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
+
+// Jaw points run from the left corner across the lip, then around the chin.
+// Recover the upper-right corner even if the saved counter missed vertices.
+export function upperLip(jaw: Point[], width: number, height: number) {
+  let corner = 1;
+  const score = (p: Point) => p.x * width - p.y * height;
+  for (let i = 2; i < jaw.length - 2; i++) {
+    if (score(jaw[i]) > score(jaw[corner])) corner = i;
+  }
+  return jaw.slice(0, corner + 1);
+}
+
 export function polygonArea(points: Point[]) {
   return Math.abs(points.reduce((sum, p, i) => {
     const q = points[(i + 1) % points.length];

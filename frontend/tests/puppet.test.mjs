@@ -1,7 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { rms, energyTarget, smoothMouth } from "../src/features/puppet/audio-math.ts";
-import { validPolygon, newRig, validRig } from "../src/features/puppet/rig.ts";
+import { validPolygon, newRig, validRig, upperLip } from "../src/features/puppet/rig.ts";
+import messi from "../src/features/characters/presets/messi.rig.json" with { type: "json" };
+import general from "../src/features/characters/presets/san-martin.rig.json" with { type: "json" };
+
+test("both presets include all five lip vertices without pulling in the chin", () => {
+  for (const rig of [messi, general]) {
+    const jaw = rig.regions.jaw;
+    assert.deepEqual(upperLip(jaw, 300, 400), jaw.slice(0, 5));
+    for (const count of [2, 3, 4]) {
+      const lip = [jaw[0], ...jaw.slice(6-count, 5)];
+      assert.deepEqual(upperLip([...lip, ...jaw.slice(5)], 300, 400), lip);
+    }
+  }
+});
 
 test("RMS: silence, empty buffer, sine and doubled gain",()=>{
   assert.equal(rms(new Float32Array(2048)),0);assert.equal(rms(new Float32Array()),0);

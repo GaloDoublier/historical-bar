@@ -10,3 +10,9 @@ export function smoothMouth(current: number, target: number, dt: number) {
   const next = current + (target-current) * (1-Math.exp(-Math.min(.1, Math.max(0, dt))/tau));
   return next < .001 ? 0 : next;
 }
+
+// Let adjacent syllables blend, but settle fully during a gap in speech.
+export function smoothSpeech(current: number, target: number, dt: number) {
+  const next = smoothMouth(current, target * .84, dt);
+  return target === 0 ? Math.max(0, next - dt * 1.3) : next;
+}

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 const canvas=await import(process.env.CANVAS_PACKAGE || "@napi-rs/canvas");
 const {createCanvas,loadImage,Path2D}=canvas.default??canvas;
 globalThis.Path2D=Path2D;
+globalThis.DOMMatrix=(canvas.default??canvas).DOMMatrix;
 globalThis.document={createElement:()=>createCanvas(1,1)};
 await fs.mkdir("test-results",{recursive:true});
 for(const name of ["rig","expressions","face-renderer","renderer"]) {
@@ -15,6 +16,29 @@ for(const name of ["rig","expressions","face-renderer","renderer"]) {
 }
 const {preparePuppet}=await import(pathToFileURL(`${process.cwd()}/test-results/renderer.mjs`));
 const {newRig}=await import(pathToFileURL(`${process.cwd()}/test-results/rig.mjs`));
+{
+  // Oversized jaw: the center must travel below the face, while the lower
+  // corners of the rectangular source must never enter the moving layer.
+  const source=createCanvas(300,400);
+  source.getContext("2d").fillRect(0,0,300,400);
+  const image=await loadImage(source.toBuffer("image/png"));
+  const rig=newRig(300,400);
+  rig.travel=.06;
+  rig.regions.jaw=[{x:.2,y:.75},{x:.5,y:.75},{x:.8,y:.75},{x:.8,y:1},{x:.2,y:1}];
+  const puppet=preparePuppet(image,rig,true);
+  const target=createCanvas(puppet.width,puppet.height);
+  const alpha=(x,y)=>target.getContext("2d").getImageData(x,y,1,1).data[3];
+  puppet.draw(target,0);
+  assert.equal(alpha(150,410),0);
+  puppet.draw(target,1);
+  assert.equal(alpha(150,410),255);
+  assert.equal(alpha(75,410),0);
+  puppet.draw(target,0);
+  assert.equal(alpha(150,410),0);
+  console.log("Only the fitted chin travels below the stationary outline.");
+}
+// The historical photo fixtures are optional in current checkouts.
+if (process.argv.includes("--jaw-only")) process.exit(0);
 {
   const image=await loadImage("../docs/references/bar-scene/example-02-rustic-bar/06_listening_front.jpeg");
   const rig={...newRig(image.width,image.height),crop:{x:.5,y:.25,width:.25,height:.5}};

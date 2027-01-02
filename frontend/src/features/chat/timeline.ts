@@ -6,12 +6,13 @@ import {
   type Emotion,
 } from "./catalog.ts";
 import type { Active } from "./motion.ts";
+import { createSpeechMotion, type SpeechMotion } from "./speech-motion.ts";
 
 type Output = {
   emotion: (e: Emotion) => void;
   action: (a: Active | null) => void;
   reveal: (text: string) => void;
-  speaking: (on: boolean) => void;
+  speaking: (motion: SpeechMotion | undefined) => void;
   warning: () => void;
 };
 type Voice = {
@@ -75,6 +76,7 @@ export async function play(
     // Concurrent gestures share the utterance so a queued sound never trails the sentence.
     const prefix = pending ? cues[pending.value]?.text : undefined;
     const lead = prefix ? prefix + " " : "";
+    const rhythm = cue ? undefined : createSpeechMotion(lead + content, voice.rate);
 
     return new Promise<void>((resolve) => {
       const letters = Array.from(new Intl.Segmenter("es").segment(content));
@@ -97,7 +99,7 @@ export async function play(
         if (!disposed && index === letters.length && ended) {
           if (!cue) {
             shown += content;
-            out.speaking(false);
+            out.speaking(undefined);
           }
           dispose();
         }
@@ -131,7 +133,8 @@ export async function play(
           if (!ended) timeout = setTimeout(() => end(true), 3500);
           return;
         }
-        out.speaking(true);
+        rhythm?.start(performance.now());
+        out.speaking(rhythm);
         if (reduced) {
           index = letters.length;
           out.reveal(shown + content);
@@ -149,7 +152,7 @@ export async function play(
           if (line) window.speechSynthesis?.cancel();
         }
         begin();
-        if (!failed && !cue) out.speaking(false);
+        if (!failed && !cue) out.speaking(undefined);
         check();
       }
       signal.addEventListener("abort", dispose, { once: true });
@@ -164,9 +167,16 @@ export async function play(
           line.rate = Math.max(0.65, Math.min(1.6, voice.rate * cue.rate));
         }
         line.onstart = begin;
+        line.onpause = () => {
+          if (!disposed && !ended) rhythm?.pause(performance.now());
+        };
+        line.onresume = () => {
+          if (!disposed && !ended) rhythm?.resume(performance.now());
+        };
         line.onboundary = (e) => {
           if (disposed || ended) return;
           begin();
+          rhythm?.boundary(e.charIndex, performance.now(), e.name);
           const boundary = e.charIndex - lead.length;
           if (index < letters.length && letters[index].index <= boundary)
             advance(boundary);

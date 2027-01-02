@@ -15,8 +15,8 @@ export type Pose = keyof typeof bodies;
 
 import { framePortrait, type Fit } from "./framing";
 
-export function Scene({character, pose, fit, blink, acting, talking}:{
-  character:Guest; pose:Pose; fit:Fit; blink:number; talking:boolean; acting:Acting;
+export function Scene({character, pose, fit, blink, acting, speechOpening}:{
+  character:Guest; pose:Pose; fit:Fit; blink:number; speechOpening?: (now:number)=>number; acting:Acting;
 }) {
   const ready=useMemo(()=>validRig(character.rig),[character.rig]);
   const frame=useMemo(()=>!ready || character.rig.crop ? undefined : framePortrait(character.rig,{x:0,y:0,zoom:1}),[character.rig,ready]);
@@ -24,7 +24,7 @@ export function Scene({character, pose, fit, blink, acting, talking}:{
     {Object.entries(bodies).map(([key,file])=><div key={key} className="plate"
       style={{backgroundImage:`url("${root}${file}")`,visibility:key===pose?"visible":"hidden"}}/>)}
     {ready && <div className="head" style={{transform:`translate(${fit.x}%,${fit.y}%) scale(${fit.zoom})`}}>
-      <Portrait image={character.image} rig={character.rig} speaking={talking}
+      <Portrait image={character.image} rig={character.rig} speechOpening={speechOpening}
         cutout legacyFrame={frame} acting={acting}
         autoBlink={blink>0} blinkInterval={blink}/>
     </div>}

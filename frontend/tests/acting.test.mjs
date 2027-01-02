@@ -59,6 +59,7 @@ test("storage isolated and reset", () => {
 function setup(t, events) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const lines = [],
+    motions = [],
     log = [],
     controller = new AbortController();
   globalThis.SpeechSynthesisUtterance = class {
@@ -79,7 +80,10 @@ function setup(t, events) {
     {
       action: (a) => log.push(a?.value),
       reveal: (s) => log.push(s),
-      speaking: (on) => log.push(on),
+      speaking: (motion) => {
+        motions.push(motion);
+        log.push(Boolean(motion));
+      },
       emotion: (e) => log.push(e),
       warning: () => log.push("error"),
     },
@@ -88,6 +92,7 @@ function setup(t, events) {
   );
   return {
     done,
+    motions,
     controller,
     lines,
     log,
@@ -97,6 +102,21 @@ function setup(t, events) {
     },
   };
 }
+test("speech follows word offsets including the nod prefix and releases the jaw", async (t) => {
+  const { lines, motions, controller, done } = setup(t, [nod, text("A")]);
+  const line = lines[0];
+  line.onstart();
+  line.onboundary({ charIndex: line.content.indexOf(" A") + 1, name: "word" });
+  const motion = motions[0];
+  assert.ok(motion.opening(performance.now() + 60) > .9);
+  line.onpause();
+  assert.equal(motion.opening(performance.now() + 60), 0);
+  line.onresume();
+  line.onend();
+  assert.equal(motions.at(-1), undefined);
+  controller.abort();
+  await done;
+});
 test("wait for speech, laugh, resume with nod and finish its tail", async (t) => {
   const { lines, log, tick, done } = setup(t, [
     text("A"),
