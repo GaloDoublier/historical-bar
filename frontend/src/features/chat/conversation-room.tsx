@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { chat, getCharacter, type Guest as Character } from "@/features/characters/presets";
 import { Scene, type Pose } from "./scene";
 import "./room.css";
+import { createSpeechMotion } from "./speech-motion";
 import { spanishVoices } from "./voices";
 import { loadHistory, saveHistory } from "./history";
 
@@ -58,7 +59,7 @@ function Table({character}:{character:Character}) {
   const [storageWarning,setStorageWarning]=useState("");
   const [input,setInput]=useState("");
   const [pose,setPose]=useState<Pose>("idle");
-  const [talking,setTalking]=useState(false);
+  const [motion,setMotion]=useState<ReturnType<typeof createSpeechMotion>>();
   const [voices,setVoices]=useState<SpeechSynthesisVoice[]>([]);
   const [voice,setVoice]=useState("");
   const selectedVoice=voices.find(v=>v.voiceURI===voice)??voices[0];
@@ -103,7 +104,7 @@ function Table({character}:{character:Character}) {
   function finish(failed=false){
     clearTimeout(timer.current);
     if(speech.current){speech.current=null;window.speechSynthesis.cancel();}
-    setTalking(false);
+    setMotion(undefined);
     if(failed){
       setNotice("No se pudo reproducir la voz. Probá con otra voz del navegador.");
       timer.current=window.setTimeout(()=>setPose("idle"),2200);
@@ -121,9 +122,16 @@ function Table({character}:{character:Character}) {
     line.pitch=settings.pitch;
     line.rate=settings.rate;
     line.volume=settings.volume;
+    const rhythm=createSpeechMotion(text,line.rate);
+    line.onboundary=event=>{
+      if(speech.current===line)rhythm.boundary(event.charIndex,performance.now(),event.name);
+    };
+    line.onpause=()=>{if(speech.current===line)rhythm.pause(performance.now());};
+    line.onresume=()=>{if(speech.current===line)rhythm.resume(performance.now());};
     line.onstart=()=>{
       if(speech.current!==line)return;
-      setTalking(true);
+      rhythm.start(performance.now());
+      setMotion(rhythm);
       clearTimeout(timer.current);
       timer.current=window.setTimeout(()=>finish(true),60000);
     };
@@ -192,7 +200,7 @@ function Table({character}:{character:Character}) {
   }
 
   return <main className="tavern">
-    <Scene character={character} pose={pose} fit={settings} blink={settings.blink} talking={talking}/>
+    <Scene character={character} pose={pose} fit={settings} blink={settings.blink} speechOpening={motion?.opening}/>
     <nav>
       <Link href="/">← Menú</Link>
 

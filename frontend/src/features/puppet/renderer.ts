@@ -1,4 +1,4 @@
-import { faceOutline, clamp, validPolygon, type PuppetRigV1 } from "./rig";
+import { faceOutline, clamp, upperLip, validPolygon, type PuppetRigV1 } from "./rig";
 import { prepareFace, neutralFace, type FaceFrame } from "./face-renderer";
 
 function surface(width: number, height: number) {
@@ -27,10 +27,21 @@ export function preparePuppet(image: HTMLImageElement, rig: PuppetRigV1, cutout=
   const ctx = base.getContext("2d")!, jctx = jaw.getContext("2d")!;
   ctx.drawImage(original,0,0);
   const polygon = rig.regions.jaw;
+  const outline=new Path2D();
+  if(cutout) outline.addPath(new Path2D(faceOutline),new DOMMatrix().scale(w/1000,h/1000));
+  const framing=frame && new DOMMatrix([frame.width/100,0,0,frame.height/100,w*frame.left/100,h*frame.top/100]);
   const path = new Path2D();
   polygon.forEach((p,i) => i ? path.lineTo(p.x*w,p.y*h) : path.moveTo(p.x*w,p.y*h)); path.closePath();
   if (validPolygon(polygon)) {
-    jctx.save(); jctx.clip(path); jctx.drawImage(original,0,0); jctx.restore();
+    // Intersect the jaw with the fitted silhouette at rest, in photo coordinates.
+    // Only these pixels may travel outside the stationary outline.
+    jctx.save();
+    if(cutout) {
+      const mask=new Path2D();
+      mask.addPath(outline,framing?.inverse());
+      jctx.clip(mask);
+    }
+    jctx.clip(path); jctx.drawImage(original,0,0); jctx.restore();
     const pixels = originalCtx.getImageData(0,0,w,h), repaired = ctx.getImageData(0,0,w,h);
     // Scanline interpolation from skin/background immediately OUTSIDE the cutout.
     // The original chin is completely removed from the stationary base.
@@ -54,53 +65,39 @@ export function preparePuppet(image: HTMLImageElement, rig: PuppetRigV1, cutout=
     const repair=surface(w,h); repair.getContext("2d")!.putImageData(repaired,0,0);
     ctx.save(); ctx.clip(path); ctx.drawImage(repair,0,0); ctx.restore();
   }
-  const mouth=polygon.slice(0,Math.min(rig.lipPoints??3,polygon.length));
-  const xs=mouth.map(p=>p.x*w), ys=mouth.map(p=>p.y*h);
-  const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys);
-  // Upper contour follows the manually drawn lip, even when its center is lower
-  // than its corners. An ellipse alone can expose a pale seam on curved mouths.
-  const lip: {x:number;y:number}[]=[];
-  for(let x=left+.5;x<right;x+=1) {
-    const hits:number[]=[];
-    mouth.slice(0,-1).forEach((a,i)=>{
-      const b=mouth[i+1];
-      if((a.x*w<=x && b.x*w>x)||(b.x*w<=x && a.x*w>x)) hits.push((a.y+(x/w-a.x)*(b.y-a.y)/(b.x-a.x))*h);
-    });
-    if(hits.length)lip.push({x,y:Math.min(...hits)});
-  }
+  const lip=upperLip(polygon,w,h);
   // Reserve space for jaw travel and rotation below the fitted head.
   const outputHeight=cutout?Math.ceil(h*1.25):h;
-  const outline=new Path2D();
-  if(cutout) outline.addPath(new Path2D(faceOutline),new DOMMatrix().scale(w/1000,h/1000));
   return { width:w, height:outputHeight, draw(target: HTMLCanvasElement, amount:number, face:FaceFrame=neutralFace) {
     if(target.width!==w || target.height!==outputHeight) { target.width=w; target.height=outputHeight; }
     const out=target.getContext("2d")!;
     out.clearRect(0,0,w,outputHeight);
     out.save();
     if(cutout) out.clip(outline);
-    if(frame) out.setTransform(frame.width/100,0,0,frame.height/100,w*frame.left/100,h*frame.top/100);
+    if(framing) out.setTransform(framing);
     const open=clamp(amount);
     if(open<=.001 || !validPolygon(polygon)) { out.drawImage(original,0,0); drawFace(out,face); out.restore(); return; }
     out.drawImage(base,0,0);
     const dy=open*rig.travel*h;
-    // An organic, tapered oral shadow restricted to the top of the jaw mask.
-    out.save(); out.clip(path);
-    const cavity=out.createRadialGradient((left+right)/2,top+dy*.35,0,(left+right)/2,top+dy*.35,(right-left)/2);
-    cavity.addColorStop(0,"#160d0b"); cavity.addColorStop(1,"#38221c");
-    out.fillStyle=cavity; out.beginPath();
-    lip.forEach((p,i)=>i?out.lineTo(p.x,p.y):out.moveTo(p.x,p.y));
-    for(let i=lip.length-1;i>=0;i--) {
-      const p=lip[i], taper=Math.pow(Math.max(0,Math.sin(Math.PI*(p.x-left)/(right-left))),.35);
-      out.lineTo(p.x,p.y+dy*1.35*taper);
-    }
-    out.closePath();out.fill();out.restore();
+    const angle=open*rig.rotation*Math.PI/180;
+    // Trace the full gap between the fixed and transformed lip. Use the
+    // same transform for the lower edge and photo, including legacy framing.
+    out.save();
+    out.clip(path);
+    out.fillStyle="#190e0d";
+    out.beginPath();
+    for (const p of lip) out.lineTo(p.x*w,p.y*h);
+    out.translate(rig.pivot.x*w,rig.pivot.y*h+dy);
+    out.rotate(angle); out.translate(-rig.pivot.x*w,-rig.pivot.y*h);
+    const jawTransform=out.getTransform();
+    for (let i=lip.length-1;i>=0;i--) out.lineTo(lip[i].x*w,lip[i].y*h);
+    out.closePath();
+    out.fill();
+    out.restore();
     drawFace(out,face);
     out.restore();
-    // The moving cutout is independent of the stationary silhouette.
     out.save();
-    if(frame) out.setTransform(frame.width/100,0,0,frame.height/100,w*frame.left/100,h*frame.top/100);
-    out.translate(rig.pivot.x*w,rig.pivot.y*h+dy);
-    out.rotate(open*rig.rotation*Math.PI/180); out.translate(-rig.pivot.x*w,-rig.pivot.y*h);
+    out.setTransform(jawTransform);
     out.drawImage(jaw,0,0); out.restore();
   }};
 }

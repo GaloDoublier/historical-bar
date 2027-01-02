@@ -26,7 +26,7 @@ La ilusión de vida se consigue principalmente mediante **cambios discretos de i
 - `drinking`: pose breve de beber (ambiental, opcional).
 - `goodbye`: despedida/de pie (opcional).
 
-Flujo de ejemplo: el usuario envía texto → personaje pasa a `thinking` → se obtiene la respuesta (mock en fase 1) → se muestra texto y se usa SpeechSynthesis → el personaje pasa a `speaking` y mueve su boca mientras dure la síntesis → vuelve a `idle`. No afirmar sincronización fonética exacta: en la primera fase se anima por estado `speaking`.
+Al enviar texto, el personaje pasa a `thinking`. Cuando llega la respuesta, pasa a `speaking` y la mandíbula empieza a moverse al iniciar la voz. Cada marca de palabra de SpeechSynthesis sincroniza la apertura y la boca espera cerrada hasta la siguiente palabra. Entre marcas se estiman las sílabas a partir de las vocales y la velocidad. Si la voz solo marca oraciones o no emite marcas, se estima también el ritmo entre palabras según la puntuación. La síntesis nativa no entrega la onda de audio. Al terminar o detener la voz, el personaje vuelve a `idle`.
 
 Evitar cambios de imagen agresivos que produzcan saltos de posición del rostro; mantener anclajes compatibles entre poses. Un crossfade sutil podría evaluarse, pero no es necesario para la intención retro de cambio discreto.
 
