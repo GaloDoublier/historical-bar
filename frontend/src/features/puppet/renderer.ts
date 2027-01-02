@@ -26,6 +26,15 @@ export function preparePuppet(image: HTMLImageElement, rig: PuppetRigV1, cutout=
   const drawFace=prepareFace(original,rig);
   const ctx = base.getContext("2d")!, jctx = jaw.getContext("2d")!;
   ctx.drawImage(original,0,0);
+  // Mask source pixels before moving the chin, including legacy photo fits.
+  const outline=new Path2D();
+  if(cutout){
+    outline.addPath(new Path2D(faceOutline),new DOMMatrix().scale(w/1000,h/1000));
+    const mask=new Path2D();
+    const fit=frame?new DOMMatrix([frame.width/100,0,0,frame.height/100,w*frame.left/100,h*frame.top/100]):new DOMMatrix();
+    mask.addPath(outline,fit.inverse());
+    jctx.clip(mask);
+  }
   const polygon = rig.regions.jaw;
   const path = new Path2D();
   polygon.forEach((p,i) => i ? path.lineTo(p.x*w,p.y*h) : path.moveTo(p.x*w,p.y*h)); path.closePath();
@@ -70,8 +79,6 @@ export function preparePuppet(image: HTMLImageElement, rig: PuppetRigV1, cutout=
   }
   // Reserve space for jaw travel and rotation below the fitted head.
   const outputHeight=cutout?Math.ceil(h*1.25):h;
-  const outline=new Path2D();
-  if(cutout) outline.addPath(new Path2D(faceOutline),new DOMMatrix().scale(w/1000,h/1000));
   return { width:w, height:outputHeight, draw(target: HTMLCanvasElement, amount:number, face:FaceFrame=neutralFace) {
     if(target.width!==w || target.height!==outputHeight) { target.width=w; target.height=outputHeight; }
     const out=target.getContext("2d")!;
@@ -96,8 +103,9 @@ export function preparePuppet(image: HTMLImageElement, rig: PuppetRigV1, cutout=
     out.closePath();out.fill();out.restore();
     drawFace(out,face);
     out.restore();
-    // The moving cutout is independent of the stationary silhouette.
+    // Keep the moving jaw inside the fixed template even at maximum travel.
     out.save();
+    if(cutout)out.clip(outline);
     if(frame) out.setTransform(frame.width/100,0,0,frame.height/100,w*frame.left/100,h*frame.top/100);
     out.translate(rig.pivot.x*w,rig.pivot.y*h+dy);
     out.rotate(open*rig.rotation*Math.PI/180); out.translate(-rig.pivot.x*w,-rig.pivot.y*h);

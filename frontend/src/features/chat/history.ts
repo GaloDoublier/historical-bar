@@ -23,3 +23,20 @@ export function saveHistory(id: string, entries: Entry[]) {
     return false;
   }
 }
+
+import {emotions,member,type Emotion} from "./catalog.ts";
+const emotionKey=(id:string)=>"historical-bar:emotion:v1:"+id;
+export function loadEmotion(id:string):Emotion{
+ try{
+ const value=window.localStorage.getItem(emotionKey(id));
+ if(member(emotions,value))return value;
+ }catch{/* Storage unavailable. */}
+ return "NEUTRAL";
+}
+export function saveEmotion(id:string,value:Emotion){
+ try{
+ if(value==="NEUTRAL")window.localStorage.removeItem(emotionKey(id));
+ else window.localStorage.setItem(emotionKey(id),value);
+ return true;
+ }catch{return false;}
+}

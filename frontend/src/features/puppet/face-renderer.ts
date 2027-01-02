@@ -1,6 +1,6 @@
 import { validPolygon, type Point, type PuppetRigV1 } from "./rig";
 import { browPose } from "./expressions";
-export type FaceFrame = { blink: number; surprise: number; anger: number };
+export type FaceFrame = { blink: number; surprise: number; brows?: {lift:number;angle:number}[]; anger: number };
 export const neutralFace: FaceFrame = { blink: 0, surprise: 0, anger: 0 };
 
 /** Cropped source pixels plus a deterministic skin patch; no eye scaling or new imagery. */
@@ -63,11 +63,12 @@ export function prepareFace(source:HTMLCanvasElement,rig:PuppetRigV1) {
       }
       ctx.restore();
     });
-    if(frame.surprise+frame.anger>.001)brows.forEach((brow,i)=>{
+    if(frame.brows||frame.surprise+frame.anger>.001)brows.forEach((brow,i)=>{
       if(!brow)return;
       const side=i===0?"left":"right",surprise=browPose("surprise",side),anger=browPose("anger",side);
-      const lift=(surprise.lift*frame.surprise+anger.lift*frame.anger)*brow.height;
-      const angle=surprise.angle*frame.surprise+anger.angle*frame.anger;
+      const lift=(frame.brows?.[i]?.lift??(surprise.lift*frame.surprise+anger.lift*frame.anger))*brow.height;
+      const angle=frame.brows?.[i]?.angle??(surprise.angle*frame.surprise+anger.angle*frame.anger);
+      if(!lift&&!angle)return;
       ctx.drawImage(brow.patch,brow.x,brow.y);
       ctx.save();ctx.translate(brow.x+brow.width/2,brow.y+brow.height/2+lift);ctx.rotate(angle);
       ctx.drawImage(brow.layer,-brow.width/2,-brow.height/2);ctx.restore();

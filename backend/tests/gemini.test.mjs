@@ -8,13 +8,13 @@ test("real SDK with intercepted transport, both characters and safe failures", a
   process.env.GEMINI_API_KEY = "fake-test-key";
   const http = globalThis.fetch;
   const calls = [];
-  let status = 200;
+  let status = 200, output = "Respuesta";
   t.mock.method(globalThis, "fetch", async request => {
     calls.push({ url: request.url, ...await request.json() });
     if (status !== 200) return Response.json({ error: { code: status, message: "fake-test-key" } }, { status });
     return Response.json({
       status: "completed",
-      steps: [{ type: "model_output", content: [{ type: "text", text: "Respuesta" }] }],
+      steps: [{ type: "model_output", content: [{ type: "text", text: output }] }],
       usage: { total_input_tokens: 100, total_output_tokens: 5, total_tokens: 105 },
     });
   });
@@ -22,9 +22,11 @@ test("real SDK with intercepted transport, both characters and safe failures", a
   t.after(() => app.close());
   await app.listen(0, "127.0.0.1");
   const url = await app.getUrl();
-  const post = characterId => http(url + "/chat", {
+  assert.deepEqual(await (await http(url + "/chat/mode")).json(), {mode:"gemini"});
+  assert.equal(calls.length,0);
+  const post = (characterId,emotion) => http(url + "/chat", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ characterId, message: "Ahora", history: [
+    body: JSON.stringify({ characterId, emotion, message: "Ahora", history: [
       { role: "user", content: "Antes" }, { role: "assistant", content: "Hola" },
     ] }),
   });
@@ -40,6 +42,8 @@ test("real SDK with intercepted transport, both characters and safe failures", a
       [["user_input", "Antes"], ["model_output", "Hola"], ["user_input", "Ahora"]]);
   }
   assert.match(calls[0].system_instruction, /Messi/);
+  assert.doesNotMatch(calls[0].system_instruction,/TILT_HEAD|LOWER_HEAD/);
+  assert.match(calls[0].system_instruction,/FRUSTRATION/);
   assert.match(calls[1].system_instruction, /San Martín/);
   for (const [external, expected] of [[429, 429], [403, 503], [500, 502]]) {
     status = external;
@@ -47,7 +51,24 @@ test("real SDK with intercepted transport, both characters and safe failures", a
     assert.equal(response.status, expected);
     assert.doesNotMatch(await response.text(), /fake-test-key|mock/);
   }
-  assert.equal(calls.length, 5);
+  assert.equal((await post("messi","HAPPY")).status,400);
+  assert.equal(calls.length,5);
+  status=200;
+  output="[ACTION:SIGH] Ah. [EMOTION:NEUTRAL] Bueno.";
+  const response=await (await post("messi","ANGRY")).json();
+  assert.equal(response.reply,"Ah. Bueno.");
+  assert.equal(response.events[2].value,"NEUTRAL");
+  assert.match(calls.at(-1).system_instruction,/Estado actual ANGRY/);
+  output="En ese momento me dio bronca. Ya pasó.[EMOTION:NEUTRAL]";
+  const settled=await (await post("messi","ANGRY")).json();
+  assert.equal(settled.reply,"En ese momento me dio bronca. Ya pasó.");
+  assert.deepEqual(settled.events.at(-1),{type:"emotion",value:"NEUTRAL"});
+  output="Te pedí que no me insultaras.";
+  const tense=await (await post("messi","ANGRY")).json();
+  assert.equal(tense.events,undefined);
+  output="[PAUSE:LONG]";
+  assert.equal((await post("messi")).status,502);
+  assert.equal(calls.length,9);
 });
 
 test("reserve before awaiting, reconcile tokens, enforce rolling minute and Pacific day", () => {

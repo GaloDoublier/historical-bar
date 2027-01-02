@@ -1,17 +1,19 @@
 "use client";
+import { blend, compose, profiles, type Acting } from "../chat/motion";
 import { useEffect, useRef, useState } from "react";
 import { preparePuppet, type PhotoFrame } from "./renderer";
 import { blinkAt, type Emotion } from "./expressions";
 import type { PuppetRigV1 } from "./rig";
 
-export function Portrait({ image, rig, cutout=false, legacyFrame, opening=0, emotion="neutral", autoBlink=false, closed=false, speaking=false, blinkInterval=rig.blinkInterval }: { image: Blob; cutout?: boolean; legacyFrame?:PhotoFrame; rig: PuppetRigV1; opening?: number; emotion?: Emotion; autoBlink?: boolean; closed?: boolean; speaking?: boolean; blinkInterval?: number }) {
+export function Portrait({ image, rig, acting, cutout=false, legacyFrame, opening=0, emotion="neutral", autoBlink=false, closed=false, speaking=false, blinkInterval=rig.blinkInterval }: { image: Blob; acting?:Acting; cutout?: boolean; legacyFrame?:PhotoFrame; rig: PuppetRigV1; opening?: number; emotion?: Emotion; autoBlink?: boolean; closed?: boolean; speaking?: boolean; blinkInterval?: number }) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const prepared=useRef<ReturnType<typeof preparePuppet> | null>(null);
-  const controls=useRef({opening,emotion,autoBlink,closed,speaking,blinkInterval});
+  const controls=useRef({opening,emotion,acting,autoBlink,closed,speaking,blinkInterval});
   const [error,setError]=useState("");
-  useEffect(()=>{controls.current={opening,emotion,autoBlink,closed,speaking,blinkInterval};},[opening,emotion,autoBlink,closed,speaking,blinkInterval]);
+  useEffect(()=>{controls.current={opening,emotion,acting,autoBlink,closed,speaking,blinkInterval};},[opening,emotion,acting,autoBlink,closed,speaking,blinkInterval]);
   useEffect(() => {
     let active=true,raf=0,last=0,elapsed=0,surprise=0,anger=0;
+    let from=profiles.NEUTRAL,base=from,target=from,since=0;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     const url=URL.createObjectURL(image),img=new Image();
     function tick(now:number) {
@@ -25,7 +27,14 @@ export function Portrait({ image, rig, cutout=false, legacyFrame, opening=0, emo
       const blink=c.closed?1:c.autoBlink&&!reduced.matches?blinkAt(elapsed,c.blinkInterval):0;
       const syllable=Math.abs(Math.sin(elapsed*13))*(.6+.35*Math.sin(elapsed*5));
       const mouth=c.speaking&&!reduced.matches?syllable:c.opening;
-      if(canvas.current)prepared.current?.draw(canvas.current,mouth,{blink,surprise,anger});
+      if(canvas.current && c.acting){
+        const next=profiles[c.acting.emotion];
+        if(target!==next){from=base;target=next;since=now;}
+        base=blend(from,target,reduced.matches?1:Math.min(1,(now-since)/210));
+        const frame=compose(base,c.acting.action,now,reduced.matches,blink,mouth);
+        canvas.current.style.transform=frame.transform;
+        prepared.current?.draw(canvas.current,frame.mouth,{...frame,surprise:0,anger:0});
+      }else if(canvas.current)prepared.current?.draw(canvas.current,mouth,{blink,surprise,anger});
       raf=requestAnimationFrame(tick);
     }
     img.onload=()=>{if(!active)return;prepared.current=preparePuppet(img,rig,cutout,legacyFrame);raf=requestAnimationFrame(tick);};
