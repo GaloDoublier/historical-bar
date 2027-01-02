@@ -2,9 +2,11 @@
 
 Historical Bar (Secluded Bar) is a game-like conversational app set in a quiet bar. The Next.js frontend V1 is merged in main (PR #3). Preserve its current functionality, appearance and local character/puppet data.
 
-## Active planning context — 2026-12-29 (phase 2)
+## Active planning context — 2027-01-01 (post-Gemini, phase 2)
 
-Read the [backend and Gemini integration plan](docs/development/backend-llm-plan.md) FIRST for backend work. The NestJS foundation exposes GET /health. The frontend still uses mock chat. Implement additional features or configure credentials only when requested.
+The [Gemini integration (PR #6)](https://github.com/GaloDoublier/historical-bar/pull/6) is merged: NestJS provides health, characters and chat (Gemini locally with key, mock without key); the room persists completed turns per character. The next approved feature, to implement only when requested, is the [character acting/animation refactor](docs/development/conversation-performance.md). **Read this specification FIRST for work on conversation animations, dialogue timing, LLM acting instructions, or the room's manual animation dashboard.** It defines six persistent emotions, twelve momentary actions, pauses, the single-generation protocol, and manual testing via existing Ajustes. Do not add new autonomous animations or assume control of the mouth corners. Preserve current blinking, rigs, poses and settings. This is a documentation milestone; the refactor itself is not yet implemented.
+
+Read the [backend and Gemini integration plan](docs/development/backend-llm-plan.md) for backend scope and credential policy; implement additional features or configure credentials only when requested.
 
 The approved phase 2 scope is anonymous access, two predefined characters (José de San Martín and Lionel Messi), static server-side prompts, real Gemini locally, temporary mock mode without a key, localStorage chat history per character, and basic global consumption control. Do not implement authentication, database, uploads, embeddings or RAG in phase 2. PostgreSQL + Prisma + pgvector is the agreed future persistence architecture; the public portfolio demo must eventually use real AI and RAG after abuse protection is verified.
 
@@ -16,7 +18,7 @@ A1/A1.5 frontend documents are historical or feature-specific guidance, not an a
 - Existing features: src/features/characters/, src/features/puppet/, src/features/chat/. Shared primitives in src/components/ui/ when useful. Prefer server components except actual browser interaction.
 - Preserve local IndexedDB Blob + PuppetRigV1, validRig/rigErrors, expressions, editor history and renderer. UI refactor must not change saved data format, CPU image algorithms or identity. Keep the editor as a modal inside character creation.
 - Keep reference images in docs/references/; production assets in public/assets/. Use original, properly licensed high-quality assets. Do not copy game assets or exact proprietary UI. Scope new CSS to menu/creator including modal; styles shared with chat require regression checks.
-- Existing frontend sources are metadata-only. Phase 2 will integrate Gemini only as specified; no secrets in the client or Git, accounts, remote uploads, Prisma implementation, embeddings or RAG yet.
+- Existing frontend source documents are metadata-only. Keep Gemini integration within the approved phase 2 constraints; no secrets in the client or Git, accounts, remote uploads, Prisma implementation, embeddings or RAG yet.
 
 ## Context and working method
 The application-local docs are the actionable source. [Context provenance](docs/development/context-import.md) explains the previous static import; no second checkout or access to a private repository is required. [Product vision](docs/project/vision.md) defines the long-term goals. [Frontend implementation plan](docs/development/frontend-implementation-plan.md) records historical milestones.
