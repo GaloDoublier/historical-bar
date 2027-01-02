@@ -1,6 +1,10 @@
 # Imported planning context
 
-## Current context handoff — 2026-12-29
+## Current context handoff — 2027-01-01
+
+The [conversation room refactor](conversation-room-refactor.md) is the approved local specification for the next visual refinement. It is based on the current application source and complements the implemented acting system; it does not change the backend or require synchronization with the historical planning repository. Assets and implementation remain pending.
+
+## Previous context handoff — 2026-12-29
 
 Frontend V1 is merged in main (PR #3). The [backend/Gemini plan](backend-llm-plan.md) and updated product vision/agent guide are the operative local context for the next phase. This update records decisions only; the planning repository is not automatically updated.
 

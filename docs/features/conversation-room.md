@@ -1,6 +1,8 @@
 # Sala de conversación — especificación frontend (fase 1)
 
-**Estado (2026-12-29):** frontend V1 integrado; especificación visual histórica de fase 1. La [fase Gemini](../development/backend-llm-plan.md) sustituye el chat mock local por un contrato de backend con IA real local o respuestas pregrabadas temporales sin clave, historial localStorage por personaje y catálogo San Martín/Messi. Conservar la sala y animaciones actuales, sin rediseño. Los criterios mock de este documento aplican a A1, no a la entrega final.
+**Actualización (2027-01-01):** La [refacción aprobada de la sala](../development/conversation-room-refactor.md) es la especificación vigente para cambios visuales de esta pantalla (diálogo lateral, stage responsive, ambientes intercambiables, historial y composer). Sustituye las limitaciones visuales de fase 1; conservar el [motor de actuación](../development/conversation-performance.md) y el contrato real/mock existentes. Esta refacción aún no está implementada.
+
+**Estado histórico (2026-12-29):** frontend V1 integrado; especificación visual histórica de fase 1. La [fase Gemini](../development/backend-llm-plan.md) sustituye el chat mock local por un contrato de backend con IA real local o respuestas pregrabadas temporales sin clave, historial localStorage por personaje y catálogo San Martín/Messi. Conservar la sala y animaciones actuales, sin rediseño. Los criterios mock de este documento aplican a A1, no a la entrega final.
 
 ## Objetivo y sensación
 
