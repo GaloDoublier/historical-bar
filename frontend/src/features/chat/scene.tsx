@@ -1,3 +1,4 @@
+import type { Acting } from "./motion";
 import { useMemo } from "react";
 import { Portrait } from "@/features/puppet/portrait";
 import type { Guest } from "@/features/characters/presets";
@@ -14,8 +15,8 @@ export type Pose = keyof typeof bodies;
 
 import { framePortrait, type Fit } from "./framing";
 
-export function Scene({character, pose, fit, blink, talking}:{
-  character:Guest; pose:Pose; fit:Fit; blink:number; talking:boolean;
+export function Scene({character, pose, fit, blink, acting, talking}:{
+  character:Guest; pose:Pose; fit:Fit; blink:number; talking:boolean; acting:Acting;
 }) {
   const ready=useMemo(()=>validRig(character.rig),[character.rig]);
   const frame=useMemo(()=>!ready || character.rig.crop ? undefined : framePortrait(character.rig,{x:0,y:0,zoom:1}),[character.rig,ready]);
@@ -24,7 +25,7 @@ export function Scene({character, pose, fit, blink, talking}:{
       style={{backgroundImage:`url("${root}${file}")`,visibility:key===pose?"visible":"hidden"}}/>)}
     {ready && <div className="head" style={{transform:`translate(${fit.x}%,${fit.y}%) scale(${fit.zoom})`}}>
       <Portrait image={character.image} rig={character.rig} speaking={talking}
-        cutout legacyFrame={frame} closed={pose==="drinking"} emotion={pose==="thinking"?"anger":"neutral"}
+        cutout legacyFrame={frame} acting={acting}
         autoBlink={blink>0} blinkInterval={blink}/>
     </div>}
     <svg viewBox="0 0 1536 1024" className="plate">

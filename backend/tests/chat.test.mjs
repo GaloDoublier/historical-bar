@@ -14,7 +14,7 @@ test("public catalog and validated mock conversation", async t => {
   const post = body => fetch(url + "/chat", {
     method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body),
   });
-  const replies = new Set();
+  assert.deepEqual(await (await fetch(url + "/chat/mode")).json(), {mode:"mock"});
   for (const item of list) {
     assert.deepEqual(Object.keys(item).sort(), ["greeting", "id", "name"]);
     assert.deepEqual(await (await fetch(url + "/characters/" + item.id)).json(), item);
@@ -23,11 +23,11 @@ test("public catalog and validated mock conversation", async t => {
     assert.equal(response.status, 200);
     const first = await response.json();
     assert.equal(first.mode, "mock");
-    replies.add(first.reply);
+    assert.equal(first.characterId,item.id);
+    assert.match(first.reply,/Gemini no está conectado.*pregrabada/);
     const next = await post({...body, history:[{role:"assistant", content:first.reply}]});
     assert.notEqual((await next.json()).reply, first.reply);
   }
-  assert.equal(replies.size, 2);
   assert.equal((await fetch(url + "/characters/otro")).status, 404);
   assert.equal((await post({characterId:"otro", message:"hola"})).status, 404);
   for (const invalid of [{message:" "}, {message:"a".repeat(1001)}, {prompt:"x"},
